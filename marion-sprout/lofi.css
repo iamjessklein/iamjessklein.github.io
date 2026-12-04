@@ -43,6 +43,15 @@ p { margin: 0; font-size: 19px; line-height: 1.35; }
 .controls .on { background: #222; color: #fbfbf8; border-style: solid; }
 .grow { transform-box: fill-box; transform-origin: 50% 100%; animation: grow 1s cubic-bezier(.3,1.5,.5,1) both; }
 .sway { transform-box: fill-box; transform-origin: 50% 100%; animation: sway 4s ease-in-out infinite; }
+.breathe { transform-box: fill-box; transform-origin: 50% 100%; animation: breathe 3.2s ease-in-out infinite; }
+.bob { transform-box: fill-box; transform-origin: 50% 70%; animation: bob 2.8s ease-in-out infinite; }
+.pin > svg { animation: pinbob 3s ease-in-out infinite; }
+.pin:nth-child(3n) > svg { animation-delay: -1s; animation-duration: 3.6s; } .pin:nth-child(3n+1) > svg { animation-delay: -2s; animation-duration: 2.7s; }
+.packets .pk .art > div, .opt > span:first-child > svg { animation: wiggle 4s ease-in-out infinite; transform-origin: 50% 100%; }
+@keyframes breathe { 0%,100% { transform: scale(1, 1) rotate(0); } 50% { transform: scale(1.05, .95) rotate(-3deg); } }
+@keyframes bob { 0%,100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg) translateY(-1px); } }
+@keyframes pinbob { 0%,100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-2px) rotate(3deg); } }
+@keyframes wiggle { 0%,88%,100% { transform: rotate(0); } 92% { transform: rotate(-6deg); } 96% { transform: rotate(5deg); } }
 .zz { animation: float 2.6s ease-in-out infinite; }
 .pop { animation: pop .7s cubic-bezier(.3,1.6,.5,1) both; }
 @keyframes grow { from { transform: scale(0); } to { transform: scale(1); } }

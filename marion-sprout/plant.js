@@ -9,20 +9,21 @@ function plantSVG(stage, kind, opts = {}) {
   const show = (on) => (on ? '' : ' style="display:none"');
   const petals = [0, 45, 90, 135, 180, 225, 270, 315]
     .map((r) => `<ellipse cx="100" cy="50" rx="7" ry="13" fill="#fbfbf8" transform="rotate(${r} 100 72)"/>`).join('');
+  const r = Math.random(), dur = (3.4 + r * 2.2).toFixed(2), del = (-r * 5).toFixed(2);
   const label = (STAGE_NAMES[stage] || 'Plant') + (resting ? ', resting' : '');
   return `<svg viewBox="0 0 200 220" role="img" aria-label="${label}" style="display:block;overflow:visible;width:100%;height:100%">
   <g fill="none" stroke="#222" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" filter="url(#rough)">
     <path d="M20 196 Q100 184 180 196"/>
     <path d="M50 204 l6 -4 M80 206 l6 -4 M120 206 l6 -4 M150 204 l6 -4" stroke="#999" stroke-width="2"/>
-    <g class="${g(0)}"${show(stage === 0)}><ellipse cx="100" cy="188" rx="10" ry="7" fill="#d6d6d2"/><path d="M96 186 q4 -3 8 0" stroke-width="1.5"/></g>
-    <g class="${resting ? '' : 'sway'}">
+    <g class="${g(0)}"${show(stage === 0)}><g class="${resting ? '' : 'breathe'}" style="animation-delay:${del}s"><ellipse cx="100" cy="188" rx="10" ry="7" fill="#d6d6d2"/><path d="M96 186 q4 -3 8 0" stroke-width="1.5"/></g></g>
+    <g class="${resting ? '' : 'sway'}" style="animation-duration:${dur}s;animation-delay:${del}s">
       <g class="${g(1)}"${show(stage >= 1)}><path d="M100 192 Q99 178 100 166"/><path d="M100 174 Q88 160 78 166 Q88 178 100 174 Z" fill="#e4e4e0"/><path d="M100 170 Q112 156 122 162 Q112 174 100 170 Z" fill="#e4e4e0"/></g>
       <g class="${g(2)}"${show(stage >= 2)}><path d="M100 166 Q102 146 100 128"/><path d="M100 150 Q80 134 66 142 Q82 158 100 150 Z" fill="#e4e4e0"/><path d="M100 142 Q120 126 136 134 Q118 150 100 142 Z" fill="#e4e4e0"/></g>
       <g class="${g(3)}"${show(stage >= 3)}><path d="M100 128 Q98 108 100 88"/><path d="M100 114 Q78 96 60 104 Q78 122 100 114 Z" fill="#e4e4e0"/><path d="M100 104 Q124 86 142 94 Q122 114 100 104 Z" fill="#e4e4e0"/></g>
-      <g class="${g(4)}"${show(stage >= 4 && kind === 'sun')}>${petals}<circle cx="100" cy="72" r="13" fill="#bdbdb8"/></g>
-      <g class="${g(4)}"${show(stage >= 4 && kind === 'oak')}><path d="M68 94 Q52 72 74 58 Q78 34 102 38 Q126 28 134 54 Q154 66 136 90 Q118 102 100 94 Q84 104 68 94 Z" fill="#e4e4e0"/><path d="M86 70 q4 -4 8 0 M110 60 q4 -4 8 0 M104 80 q4 -4 8 0" stroke-width="1.5"/></g>
-      <g class="${g(4)}"${show(stage >= 4 && kind === 'rare')}>${[0, 60, 120, 180, 240, 300].map((r) => `<path d="M100 72 L91 54 L100 30 L109 54 Z" fill="#cfcfca" transform="rotate(${r} 100 72)"/>`).join('')}${[30, 90, 150, 210, 270, 330].map((r) => `<path d="M100 72 L95 60 L100 48 L105 60 Z" fill="#fbfbf8" transform="rotate(${r} 100 72)"/>`).join('')}<circle cx="97" cy="70" r="2.6" fill="#222"/><circle cx="103" cy="70" r="2.6" fill="#222"/><circle cx="100" cy="75" r="2.6" fill="#222"/></g>
-      <g class="${g(4)}"${show(stage >= 4 && kind === 'clover')}><circle cx="86" cy="76" r="14" fill="#e4e4e0"/><circle cx="114" cy="76" r="14" fill="#e4e4e0"/><circle cx="100" cy="54" r="14" fill="#e4e4e0"/><circle cx="100" cy="70" r="5" fill="#bdbdb8"/></g>
+      <g class="${g(4)}"${show(stage >= 4 && kind === 'sun')}><g class="${resting ? '' : 'bob'}" style="animation-delay:${(del * 0.7).toFixed(2)}s">${petals}<circle cx="100" cy="72" r="13" fill="#bdbdb8"/></g></g>
+      <g class="${g(4)}"${show(stage >= 4 && kind === 'oak')}><g class="${resting ? '' : 'bob'}" style="animation-delay:${(del * 0.7).toFixed(2)}s"><path d="M68 94 Q52 72 74 58 Q78 34 102 38 Q126 28 134 54 Q154 66 136 90 Q118 102 100 94 Q84 104 68 94 Z" fill="#e4e4e0"/><path d="M86 70 q4 -4 8 0 M110 60 q4 -4 8 0 M104 80 q4 -4 8 0" stroke-width="1.5"/></g></g>
+      <g class="${g(4)}"${show(stage >= 4 && kind === 'rare')}><g class="${resting ? '' : 'bob'}" style="animation-delay:${(del * 0.7).toFixed(2)}s">${[0, 60, 120, 180, 240, 300].map((r) => `<path d="M100 72 L91 54 L100 30 L109 54 Z" fill="#cfcfca" transform="rotate(${r} 100 72)"/>`).join('')}${[30, 90, 150, 210, 270, 330].map((r) => `<path d="M100 72 L95 60 L100 48 L105 60 Z" fill="#fbfbf8" transform="rotate(${r} 100 72)"/>`).join('')}<circle cx="97" cy="70" r="2.6" fill="#222"/><circle cx="103" cy="70" r="2.6" fill="#222"/><circle cx="100" cy="75" r="2.6" fill="#222"/></g></g>
+      <g class="${g(4)}"${show(stage >= 4 && kind === 'clover')}><g class="${resting ? '' : 'bob'}" style="animation-delay:${(del * 0.7).toFixed(2)}s"><circle cx="86" cy="76" r="14" fill="#e4e4e0"/><circle cx="114" cy="76" r="14" fill="#e4e4e0"/><circle cx="100" cy="54" r="14" fill="#e4e4e0"/><circle cx="100" cy="70" r="5" fill="#bdbdb8"/></g></g>
     </g>
   </g>
   <g${show(stage >= 4 && kind === 'rare')} fill="none" stroke="#222" stroke-width="1.8" stroke-linecap="round"><path d="M150 30 v14 M143 37 h14 M147 33 l6 8 M153 33 l-6 8"/><path d="M44 56 v9 M39.5 60.5 h9" stroke-width="1.5"/></g>
