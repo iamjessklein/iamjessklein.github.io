@@ -50,9 +50,9 @@ const PATHS = {
   next: { kind: 'clover', label: 'Help make the next one happen', meta: 'Lend a hand', role: 'Lend a hand', order: ['volunteer', 'meeting', 'chat', 'neighbors', 'council', 'photos'] }
 };
 const SHARE = [
-  { id: 'sam', name: 'Sam', kind: 'clover', title: 'Text a seed to a friend who couldn’t make it', meta: 'Sam really wanted to come', impact: 'Sam planted your seed and joined the marchers’ group chat.', map: [300, 150, 'tree', 'Sam planted the seed you texted him'] },
-  { id: 'rosa', name: 'Rosa', kind: 'sun', title: 'Pass a seed to someone you marched with', meta: 'Rosa, from the rally point', impact: 'Rosa planted your seed and RSVP’d to the follow-up meeting.', map: [250, 120, 'tree', 'Rosa planted the seed you passed her'] },
-  { id: 'jamal', name: 'Jamal', kind: 'oak', title: 'Bring your roommate to the follow-up', meta: 'Give Jamal a seed at the door', impact: 'Jamal planted your seed and wrote to his council member.', map: [70, 120, 'tree', 'Jamal planted the seed you gave him at the meeting'] }
+  { id: 'sam', name: 'Sam', kind: 'rare', title: 'Text a seed to a friend who couldn’t make it', meta: 'Sam really wanted to come', impact: 'Sam planted your seed and joined the marchers’ group chat.', map: [300, 150, 'tree', 'Sam planted the seed you texted him'] },
+  { id: 'rosa', name: 'Rosa', kind: 'rare', title: 'Pass a seed to someone you marched with', meta: 'Rosa, from the rally point', impact: 'Rosa planted your seed and RSVP’d to the follow-up meeting.', map: [250, 120, 'tree', 'Rosa planted the seed you passed her'] },
+  { id: 'jamal', name: 'Jamal', kind: 'rare', title: 'Bring your roommate to the follow-up', meta: 'Give Jamal a seed at the door', impact: 'Jamal planted your seed and wrote to his council member.', map: [70, 120, 'tree', 'Jamal planted the seed you gave him at the meeting'] }
 ];
 const GROUPS = { cause: 'Stay with the cause', people: 'Stay with each other', next: 'Help with the next one' };
 const CUSTOM_SPOTS = [[90, 240, 'flower'], [300, 240, 'flower'], [20, 130, 'flower'], [330, 120, 'flower']];
@@ -69,9 +69,10 @@ function makeCustom(s, title, when, group) {
   return { id: 'c' + (i + 1) + '-' + Date.now(), group: group || 'cause', mine: true, label: t, title: t, meta: (when || '').trim() || '[When] · [Where]', impact: 'You’re in. The organizers can see you did this.', picks: [34, 22, 18, 9][i % 4], map: [spot[0], spot[1], spot[2], t] };
 }
 const KIND_NAME = { sun: 'sunflower', oak: 'oak', clover: 'clover' };
+const FLOWER_IDEAS = ['Schoolhouse Poinsettia', 'Chalkboard Lily', 'Recess Rose', 'Hall Pass Iris'];
 const CARE_STAGE = [0, 1, 2, 4];
 const HEADS = { 1: 'It sprouted!', 2: 'Look, a seedling.', 4: 'It bloomed!' };
-const BED = [['Dev','sun',4],['Kim','oak',2],['Lee','oak',4],['Priya','clover',1],['Tom','sun',2],['Bea','clover',3],['Ola','oak',4],['Kai','sun',3]];
+const BED = [['Dev','rare',4],['Kim','rare',2],['Lee','rare',4],['Priya','rare',1],['Tom','rare',2],['Bea','rare',3],['Ola','rare',4],['Kai','rare',3]];
 const ROUTE = [[30,58,24],[62,62,41],[92,74,57],[112,96,36],[132,120,63],[152,140,48],[176,150,88],[204,154,52],[232,156,71],[258,148,45],[280,130,66],[300,112,93]]
   .map(([x, y, n]) => ({ x, y, type: 'seeds', mine: false, text: `${n} marchers scanned the sign here and got a seed` }));
 const AFTER = [
@@ -84,7 +85,7 @@ const AFTER = [
 ].map(([x, y, type, text]) => ({ x, y, type, text, mine: false }));
 const plus = '<svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="13" cy="13" r="10"/><path d="M13 8 v10 M8 13 h10"/></svg>';
 const tick = '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M2 7 l3.5 3.5 L12 3"/></svg>';
-const START = { custom: [], adding: false, chat: [], chatStep: 0, draft: null, mode: 'org', screen: 'setup', offered: { meeting: true, chat: true, neighbors: true, council: true }, path: 'people', cared: {}, given: {}, planted: false, last: null, resting: false, mapTab: 'after', pinSel: -1, mapFresh: null, mapBack: 'home' };
+const START = { flower: 'Schoolhouse Poinsettia', custom: [], adding: false, chat: [], chatStep: 0, draft: null, mode: 'org', screen: 'setup', offered: { meeting: true, chat: true, neighbors: true, council: true }, path: 'people', cared: {}, given: {}, planted: false, last: null, resting: false, mapTab: 'after', pinSel: -1, mapFresh: null, mapBack: 'home' };
 const pb = (stage, kind, w, h, o) => `<div style="width:${w}px;height:${h}px">${plantSVG(stage, kind, o)}</div>`;
 
 function offeredList(s, path) {
@@ -103,7 +104,7 @@ function derive(s) {
 }
 
 function view(s) {
-  const p = PATHS[s.path], kind = p.kind, d = derive(s);
+  const p = PATHS[s.path], kind = 'rare', d = derive(s), F = s.flower || 'event flower';
   switch (s.screen) {
   // ---------- Organizer ----------
   case 'setup': {
@@ -115,6 +116,12 @@ function view(s) {
     <p>People who scan get a seed from your event. The activities you pick are how they care for it. Once it blooms, they pass seeds on to people who weren’t there.</p>
     <label class="field">Event name<input value="[${EVENT}]"></label>
     <div class="row" style="gap:12px"><label class="field" style="flex:1">Date<input value="[Sat, Dec 6]"></label><label class="field" style="flex:1">Expected crowd<input value="~1,200"></label></div>
+    <div class="sk col" style="gap:8px">
+      <div class="row" style="align-items:center"><span style="font-size:22px">Your event’s flower</span><div style="width:64px;height:70px;margin:-6px 0">${plantSVG(4, 'rare')}</div></div>
+      <p class="small" style="color:#444;margin-top:-8px">Every seed from your event blooms into a rare flower that only your people can grow. Give it a name they’ll remember.</p>
+      <label class="field">Flower name<input id="flower-name" value="${s.flower}"></label>
+      <div style="display:flex;flex-wrap:wrap;gap:6px"><span class="small muted" style="width:100%">Marion’s ideas</span>${FLOWER_IDEAS.map((f) => `<button class="proto" style="width:auto;min-height:36px;padding:4px 10px;${f === s.flower ? 'background:#222;color:#fbfbf8;border-style:solid' : 'color:#222;border-style:solid'}" data-do="flowerPick" data-arg="${f}">${f}</button>`).join('')}</div>
+    </div>
     <div class="row" style="margin-top:6px"><span style="font-size:22px">Activities to offer</span><span class="muted small">${n} picked</span></div>
     <p class="small muted" style="margin-top:-8px">Marion suggests these for a march. Pick a few, or add your own.</p>
     ${Object.entries(GROUPS).map(([g, label]) => `<div class="small" style="margin-bottom:-6px;color:#444">${label}</div>${OFFERS.filter((o) => o.group === g).map(row).join('')}`).join('')}
@@ -145,15 +152,15 @@ function view(s) {
     </div></div>`; }
   case 'sign': return `<div class="col">
     <div class="muted small">Organizer · print it, hold it up, put it on the screen</div>
-    <div class="poster pop"><div style="font-size:26px;line-height:1.1">Marched today?<br>Take a seed home.</div><div class="qr"><span>[ QR ]</span></div><div style="font-size:17px">[${EVENT}]<br>Scan, then help it grow</div></div>
-    <p>People scan and get a seed from today. They pick a next step without making an account first.</p>
+    <div class="poster pop"><div style="font-size:26px;line-height:1.1">Marched today?<br>Take home a rare<br>${s.flower} seed.</div><div style="width:70px;height:77px;margin:-6px 0">${plantSVG(4, 'rare')}</div><div class="qr"><span>[ QR ]</span></div><div style="font-size:17px">[${EVENT}]<br>Scan, then help it grow</div></div>
+    <p>People scan and get a ${s.flower} seed. It only exists because of today, and the only way someone who wasn’t there can grow one is if a marcher shares a seed with them.</p>
     <button class="btn" data-do="mode" data-arg="att">See what marchers see</button>
     <button class="btn ghost" data-do="go" data-arg="dash">Jump to 1 week later</button></div>`;
   case 'dash': { const offers = offeredList(s), max = Math.max(...offers.map((o) => o.picks), 1);
-    const crowd = Array.from({ length: 32 }, (_, i) => [((i * 7) % 5), ['sun', 'oak', 'clover'][i % 3]]);
+    const crowd = Array.from({ length: 32 }, (_, i) => [((i * 7) % 5), 'rare']);
     return `<div class="col">
     <div class="muted small">Organizer · 1 week after the march</div>
-    <h2>Your march garden</h2>
+    <h2>Your ${s.flower} garden</h2>
     <div class="sk crowd" aria-label="Many small plants at different stages">${crowd.map(([st, k]) => plantSVG(Math.min(st, 4), k)).join('')}</div>
     <div class="stats">
       <div class="sk stat"><b>684</b><span class="small muted">of 1,200 marchers took a seed</span></div>
@@ -172,18 +179,18 @@ function view(s) {
     <div class="muted small">Opened from the QR code at the march</div>
     <h1 style="font-size:30px">You were at the ${EVENT}.</h1>
     <p>About 1,200 people showed up today. Here’s how to keep that going:</p>
-    ${howItWorks('It’s from today’s march. It’s yours to look after.')}
+    ${howItWorks(`A rare ${F} seed. Only people who were here get one.`, 'rare', `It blooms into a ${F}. Share its seeds so people who weren’t here can grow one too.`)}
     <button class="btn" data-do="go" data-arg="pick">Get my seed</button></div>`;
   case 'pick': return `<div class="col">
     ${journey(0)}
     <h2>How do you want to keep going?</h2>
-    <p class="muted">Pick one. It decides your seed and the first things you’ll do.</p>
+    <p class="muted">Pick one. It decides the first things you’ll do to care for your seed.</p>
     ${Object.entries(PATHS).map(([id, x]) => `<button class="opt" data-do="path" data-arg="${id}"><span>${x.label}<span class="meta">${x.meta}</span></span></button>`).join('')}</div>`;
   case 'seed': return `<div class="col center pop">
     ${journey(0)}
     <div class="muted">Your path</div><h1 style="font-size:34px">${p.role}</h1>
     ${pb(0, kind, 160, 176, { fresh: true })}
-    <div class="sk" style="width:100%;font-size:20px">Here’s your <b>${KIND_NAME[kind]}</b> seed from the march. Take care of it and it’ll grow.</div>
+    <div class="sk" style="width:100%;font-size:20px">Here’s your rare <b>${F}</b> seed. Only people who were at the march get one. Take care of it and it’ll bloom.</div>
     <div class="sk" style="width:100%;text-align:left"><label class="field">Keep your seed? Get a link by text.<input placeholder="[phone number]"></label></div>
     <button class="btn" data-do="go" data-arg="home">Text me my seed</button>
     <button class="btn ghost" data-do="go" data-arg="home">Maybe later</button></div>`;
@@ -194,14 +201,14 @@ function view(s) {
     if (s.resting) line = 'Resting. After a big day, a quiet stretch is normal. It’ll be right here.';
     else if (d.step === 1) { const left = d.need - d.careN; line = d.careN === 0 ? 'Your seed needs care. Pick one next step from today.' : `${left} more step${left > 1 ? 's' : ''} and it blooms.`;
       list = '<div style="font-size:20px">Care for it: next steps from today</div>' + care.map((o) => `<button class="opt" data-do="care" data-arg="${o.id}">${plus}<span>${o.title}<span class="meta">${o.meta}</span></span></button>`).join(''); }
-    else if (d.step === 2) { line = 'It bloomed and made 3 seeds. Pass them to people who weren’t there. When they sprout, your patch joins the march garden.';
+    else if (d.step === 2) { line = `Your ${F} made 3 seeds. Pass them to people who weren’t there. It’s the only way they can grow one. When they sprout, your patch joins the march garden.`;
       list = '<div style="font-size:20px">Share your seeds</div>' + share.map((a) => `<button class="opt" data-do="give" data-arg="${a.id}"><span style="width:26px;height:32px;flex:none">${packet()}</span><span>${a.title}<span class="meta">${a.meta}</span></span></button>`).join(''); }
     else if (d.step === 3) { line = 'All 3 of your seeds sprouted. Your patch is ready.'; extra = '<button class="btn" data-do="garden">Plant your patch in the march garden</button>'; }
     else { line = 'Your patch is growing in the march garden.'; extra = '<button class="btn ghost" data-do="garden">Visit the march garden</button>'; }
     const progress = d.careN >= d.need ? `<div class="packets">${SHARE.map((a) => `<div class="pk"><div class="art">${s.given[a.id] ? pb(1, a.kind, 60, 66) : `<div style="width:40px;height:50px">${packet()}</div>`}</div>${s.given[a.id] ? a.name : 'not given yet'}</div>`).join('')}</div>` : `<div class="dots">${Array.from({ length: d.need }, (_, i) => `<span class="dot ${i < d.careN ? 'on' : ''}"></span>`).join('')}</div>`;
     return `<div class="col">
     ${journey(d.step)}
-    <div class="row"><h2 style="font-size:26px">My march ${KIND_NAME[kind]}</h2><span class="muted">${STAGE_NAMES[d.stage]}</span></div>
+    <div class="row"><h2 style="font-size:26px">My ${F}</h2><span class="muted">${STAGE_NAMES[d.stage]}</span></div>
     <div class="sk col center" style="gap:8px">${pb(d.stage, kind, 170, 187, { resting: s.resting })}
       ${progress}
       <p style="font-size:18px;text-align:center">${line}</p>
@@ -211,10 +218,10 @@ function view(s) {
     <button class="proto" data-do="rest">Prototype only: skip ahead 3 weeks with no activity</button></div>`; }
   case 'done': { const o = allOffers(s).find((x) => x.id === s.last); const bloomed = d.careN >= d.need;
     return `<div class="col center">
-    <h1 class="pop" style="font-size:38px">${HEADS[d.stage]}</h1>${pb(d.stage, kind, 230, 253, { fresh: true })}
+    <h1 class="pop" style="font-size:${d.stage === 4 ? 32 : 38}px">${d.stage === 4 ? `It bloomed into a ${F}!` : HEADS[d.stage]}</h1>${pb(d.stage, kind, 230, 253, { fresh: true })}
     <div class="sk pop" style="width:100%;font-size:21px;animation-delay:.5s">${o.impact}</div>
-    <div class="muted">${bloomed ? 'In bloom: it made 3 seeds to share' : `${d.need - d.careN} more and it blooms`}</div>
-    <button class="btn ${bloomed ? '' : 'ghost'}" data-do="go" data-arg="home">${bloomed ? 'Share my seeds' : `Back to my ${KIND_NAME[kind]}`}</button>
+    <div class="muted">${bloomed ? `Rare: you’re 1 of 98 ${F}s in bloom. It made 3 seeds to share.` : `${d.need - d.careN} more and it blooms`}</div>
+    <button class="btn ${bloomed ? '' : 'ghost'}" data-do="go" data-arg="home">${bloomed ? 'Share my seeds' : `Back to my ${F}`}</button>
     <button class="btn ghost" data-do="map" data-arg="done">See it on the map</button></div>`; }
   case 'gave': { const a = SHARE.find((x) => x.id === s.last);
     return `<div class="col center">
@@ -227,8 +234,8 @@ function view(s) {
     return `<div class="col">
     ${journey(4)}
     <div class="muted small">${EVENT} garden</div>
-    <h2>Your patch joined the march garden</h2>
-    <p>You took a seed home from the march, cared for it, and got 3 more people growing.</p>
+    <h2>Your ${F} patch joined the march garden</h2>
+    <p>You took a ${F} seed home from the march, cared for it, and got 3 people who weren’t there growing one too.</p>
     <div class="small" style="margin-bottom:-8px">Your patch</div>
     <div class="patch">${patch.map((c, i) => `<div class="cell pop" style="animation-delay:${0.2 + i * 0.25}s">${plantSVG(c.st, c.k, { fresh: c.me })}<span class="name ${c.me ? 'me' : ''}">${c.n}</span></div>`).join('')}</div>
     <div class="small" style="margin-bottom:-8px">Other marchers from Fishtown</div>
@@ -255,6 +262,7 @@ function view(s) {
 
 const app = makeApp(document.getElementById('app'), START, view, {
   go: (a, screen) => a.set(screen === 'coach' ? { screen, chatStep: 0, draft: null, chat: [{ who: 'marion', text: 'What do you want people to do after the march? It can be rough. I’ll help turn it into something people can finish in a few minutes.' }] } : { screen }),
+  flowerPick: (a, f) => a.set({ flower: f }),
   startAdd: (a) => a.set({ adding: true }), cancelAdd: (a) => a.set({ adding: false }),
   addTyped: (a) => { const t = document.getElementById('ci-title').value; if (!t.trim()) return document.getElementById('ci-title').focus();
     const c = makeCustom(a.state, t, document.getElementById('ci-when').value, document.getElementById('ci-group').value);
@@ -289,6 +297,7 @@ function coachReply(a, text) {
     a.set({ chat: [...chat, { who: 'marion', text: `Got it, “${GROUPS[g]}.” I’ll suggest it first to marchers who picked that path. Want to add it?` }], draft: { ...s.draft, group: g }, chatStep: 2 });
   }
 }
+document.getElementById('app').addEventListener('input', (e) => { if (e.target.id === 'flower-name') app.state.flower = e.target.value; });
 function setMode(m) {
   const org = m.startsWith('org');
   app.set({ mode: org ? 'org' : 'att', screen: m === 'org-dash' ? 'dash' : org ? 'setup' : 'scan' });

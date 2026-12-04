@@ -21,9 +21,11 @@ function plantSVG(stage, kind, opts = {}) {
       <g class="${g(3)}"${show(stage >= 3)}><path d="M100 128 Q98 108 100 88"/><path d="M100 114 Q78 96 60 104 Q78 122 100 114 Z" fill="#e4e4e0"/><path d="M100 104 Q124 86 142 94 Q122 114 100 104 Z" fill="#e4e4e0"/></g>
       <g class="${g(4)}"${show(stage >= 4 && kind === 'sun')}>${petals}<circle cx="100" cy="72" r="13" fill="#bdbdb8"/></g>
       <g class="${g(4)}"${show(stage >= 4 && kind === 'oak')}><path d="M68 94 Q52 72 74 58 Q78 34 102 38 Q126 28 134 54 Q154 66 136 90 Q118 102 100 94 Q84 104 68 94 Z" fill="#e4e4e0"/><path d="M86 70 q4 -4 8 0 M110 60 q4 -4 8 0 M104 80 q4 -4 8 0" stroke-width="1.5"/></g>
+      <g class="${g(4)}"${show(stage >= 4 && kind === 'rare')}>${[0, 60, 120, 180, 240, 300].map((r) => `<path d="M100 72 L91 54 L100 30 L109 54 Z" fill="#cfcfca" transform="rotate(${r} 100 72)"/>`).join('')}${[30, 90, 150, 210, 270, 330].map((r) => `<path d="M100 72 L95 60 L100 48 L105 60 Z" fill="#fbfbf8" transform="rotate(${r} 100 72)"/>`).join('')}<circle cx="97" cy="70" r="2.6" fill="#222"/><circle cx="103" cy="70" r="2.6" fill="#222"/><circle cx="100" cy="75" r="2.6" fill="#222"/></g>
       <g class="${g(4)}"${show(stage >= 4 && kind === 'clover')}><circle cx="86" cy="76" r="14" fill="#e4e4e0"/><circle cx="114" cy="76" r="14" fill="#e4e4e0"/><circle cx="100" cy="54" r="14" fill="#e4e4e0"/><circle cx="100" cy="70" r="5" fill="#bdbdb8"/></g>
     </g>
   </g>
+  <g${show(stage >= 4 && kind === 'rare')} fill="none" stroke="#222" stroke-width="1.8" stroke-linecap="round"><path d="M150 30 v14 M143 37 h14 M147 33 l6 8 M153 33 l-6 8"/><path d="M44 56 v9 M39.5 60.5 h9" stroke-width="1.5"/></g>
   <g class="zz" fill="#555" font-family="Patrick Hand, cursive"${show(resting)}><text x="138" y="70" font-size="22">z</text><text x="152" y="52" font-size="17">z</text><text x="164" y="38" font-size="13">z</text></g>
 </svg>`;
 }
@@ -103,14 +105,14 @@ function journey(step) { // step = index of the current step; 4 = all done
 function packet(label) {
   return `<svg viewBox="0 0 40 50" width="100%" height="100%" aria-hidden="true" fill="none" stroke="#222" stroke-width="2" stroke-linejoin="round"><path d="M6 8 L34 8 L34 46 L6 46 Z" fill="#fbfbf8"/><path d="M6 8 l4 -5 l4 5 l4 -5 l4 5 l4 -5 l4 5 l4 -5 l2 5"/><circle cx="20" cy="26" r="6" fill="#d6d6d2"/><text x="20" y="42" font-size="8" text-anchor="middle" fill="#222" stroke="none" font-family="Patrick Hand, cursive">${label || 'seeds'}</text></svg>`;
 }
-function howItWorks(seedFrom) {
+function howItWorks(seedFrom, kind = 'sun', bloomNote) {
   const mini = (html) => `<div style="height:84px;display:flex;align-items:flex-end;justify-content:center;gap:0">${html}</div>`;
   const p = (s, k, w) => `<div style="width:${w}px;height:${Math.round(w * 1.1)}px">${plantSVG(s, k)}</div>`;
   const panels = [
-    [mini(p(0, 'sun', 76)), '1. Get a seed', seedFrom],
-    [mini(p(2, 'sun', 76)), '2. Care for it', 'Do small things for your community. Each one helps it grow.'],
-    [mini(`<div style="width:34px;height:44px;margin-bottom:6px">${packet()}</div>${p(4, 'sun', 62)}`), '3. Share seeds', 'Once it blooms, it makes seeds. Pass them on to people you know.'],
-    [mini(p(4, 'oak', 40) + p(4, 'sun', 50) + p(2, 'clover', 40)), '4. Join the garden', 'When their seeds sprout too, your patch joins the community garden.']
+    [mini(p(0, kind, 76)), '1. Get a seed', seedFrom],
+    [mini(p(2, kind, 76)), '2. Care for it', 'Do small things for your community. Each one helps it grow.'],
+    [mini(`<div style="width:34px;height:44px;margin-bottom:6px">${packet()}</div>${p(4, kind, 62)}`), '3. Share seeds', bloomNote || 'Once it blooms, it makes seeds. Pass them on to people you know.'],
+    [mini(kind === 'rare' ? p(4, 'rare', 40) + p(4, 'rare', 50) + p(2, 'rare', 40) : p(4, 'oak', 40) + p(4, 'sun', 50) + p(2, 'clover', 40)), '4. Join the garden', 'When their seeds sprout too, your patch joins the community garden.']
   ];
   return `<div class="how">${panels.map(([art, t, d]) => `<div class="sk" style="padding:8px 10px;display:flex;flex-direction:column;gap:4px">${art}<b style="font-weight:400;font-size:18px">${t}</b><span class="small" style="color:#444;line-height:1.25">${d}</span></div>`).join('')}</div>`;
 }
