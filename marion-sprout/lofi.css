@@ -60,3 +60,18 @@ p { margin: 0; font-size: 19px; line-height: 1.35; }
 .pin.sel svg { outline: 2px dashed #222; outline-offset: 2px; border-radius: 50%; }
 .pin .you { font-size: 12px; line-height: 1; background: #222; color: #fbfbf8; padding: 1px 4px; border-radius: 4px; margin-top: -2px; }
 @keyframes pinpop { from { transform: translate(-50%, -60%) scale(0); } to { transform: translate(-50%, -60%) scale(1); } }
+.how { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.journey { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); font-size: 14px; color: #666; position: relative; }
+.journey li { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; position: relative; line-height: 1.1; }
+.journey li::before { content: ''; position: absolute; top: 8px; left: -50%; width: 100%; border-top: 2px dashed #aaa; z-index: 0; }
+.journey li:first-child::before { display: none; }
+.journey li.done::before, .journey li.now::before { border-top: 2px solid #222; }
+.jdot { width: 16px; height: 16px; border: 2px solid #999; border-radius: 50%; background: #fbfbf8; position: relative; z-index: 1; }
+.journey li.done { color: #222; } .journey li.done .jdot { background: #222; border-color: #222; }
+.journey li.now { color: #222; font-size: 15px; text-decoration: underline; text-underline-offset: 3px; } .journey li.now .jdot { border-color: #222; box-shadow: 0 0 0 3px #fbfbf8, 0 0 0 5px #222; }
+.packets { display: flex; gap: 10px; justify-content: center; }
+.packets .pk { width: 84px; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 15px; }
+.packets .pk .art { width: 60px; height: 66px; display: flex; align-items: flex-end; justify-content: center; }
+.patch { border: 2.5px solid #222; border-radius: 16px; padding: 8px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; background: #f4f4f0; }
+.patch .cell { display: flex; flex-direction: column; align-items: center; }
+.patch .cell svg { width: 70px; height: 77px; }

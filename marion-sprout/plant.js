@@ -93,3 +93,24 @@ function mapView({ kind = 'hood', pins = [], selected = -1, tabs = '', caption =
   <div class="sk" style="font-size:18px;min-height:52px">${sel ? `${sel.mine ? '<b>You</b> · ' : ''}${sel.text}` : (caption || 'Tap a plant to see what happened there.')}</div>
   <div class="small muted" style="display:flex;flex-wrap:wrap;gap:4px 12px">${legend}</div>`;
 }
+
+// ---------- The core loop: seed → care → share → garden ----------
+const LOOP = ['Get a seed', 'Care for it', 'Share seeds', 'Join the garden'];
+function journey(step) { // step = index of the current step; 4 = all done
+  return `<ol class="journey" aria-label="Your progress">${LOOP.map((t, i) =>
+    `<li class="${i < step ? 'done' : i === step ? 'now' : ''}" ${i === step ? 'aria-current="step"' : ''}><span class="jdot"></span>${t}</li>`).join('')}</ol>`;
+}
+function packet(label) {
+  return `<svg viewBox="0 0 40 50" width="100%" height="100%" aria-hidden="true" fill="none" stroke="#222" stroke-width="2" stroke-linejoin="round"><path d="M6 8 L34 8 L34 46 L6 46 Z" fill="#fbfbf8"/><path d="M6 8 l4 -5 l4 5 l4 -5 l4 5 l4 -5 l4 5 l4 -5 l2 5"/><circle cx="20" cy="26" r="6" fill="#d6d6d2"/><text x="20" y="42" font-size="8" text-anchor="middle" fill="#222" stroke="none" font-family="Patrick Hand, cursive">${label || 'seeds'}</text></svg>`;
+}
+function howItWorks(seedFrom) {
+  const mini = (html) => `<div style="height:84px;display:flex;align-items:flex-end;justify-content:center;gap:0">${html}</div>`;
+  const p = (s, k, w) => `<div style="width:${w}px;height:${Math.round(w * 1.1)}px">${plantSVG(s, k)}</div>`;
+  const panels = [
+    [mini(p(0, 'sun', 76)), '1. Get a seed', seedFrom],
+    [mini(p(2, 'sun', 76)), '2. Care for it', 'Do small things for your community. Each one helps it grow.'],
+    [mini(`<div style="width:34px;height:44px;margin-bottom:6px">${packet()}</div>${p(4, 'sun', 62)}`), '3. Share seeds', 'Once it blooms, it makes seeds. Pass them on to people you know.'],
+    [mini(p(4, 'oak', 40) + p(4, 'sun', 50) + p(2, 'clover', 40)), '4. Join the garden', 'When their seeds sprout too, your patch joins the community garden.']
+  ];
+  return `<div class="how">${panels.map(([art, t, d]) => `<div class="sk" style="padding:8px 10px;display:flex;flex-direction:column;gap:4px">${art}<b style="font-weight:400;font-size:18px">${t}</b><span class="small" style="color:#444;line-height:1.25">${d}</span></div>`).join('')}</div>`;
+}
