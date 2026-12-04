@@ -35,12 +35,14 @@
 <script>
 const EVENT = 'Fix Our Schools March';
 const OFFERS = [
-  { id: 'meeting', label: 'Follow-up meeting', title: 'Come to the follow-up meeting', meta: '[Tue] · [Library, 7pm] · 212 going', impact: 'You’re 1 of 213 going. The organizers just watched the number tick up.', picks: 212, map: [48, 62, 'flower', 'RSVP’d to the follow-up meeting at the Library'] },
-  { id: 'chat', label: 'Group chat for marchers', title: 'Join the marchers’ group chat', meta: '[Signal / WhatsApp link]', impact: 'You’re in. 188 marchers are already talking about what’s next.', picks: 188, map: [128, 150, 'seeds', 'Joined the marchers’ group chat from home'] },
-  { id: 'neighbors', label: 'Meet marchers near you', title: 'Meet marchers from Fishtown', meta: '38 people near you planted seeds', impact: 'Rosa, Dev and 36 others from Fishtown marched too. You’ll meet at the Cafe on Sunday.', picks: 140, map: [222, 150, 'flower', 'Met 5 Fishtown marchers at the Cafe'] },
-  { id: 'council', label: 'Contact your council member', title: 'Tell your council member you were there', meta: 'Script ready · about 2 minutes', impact: 'Your message joins 96 others from today. That’s hard to ignore.', picks: 96, map: [40, 180, 'sprout', 'Wrote to your council member about the march'] },
-  { id: 'volunteer', label: 'Volunteer for the next action', title: 'Sign up to help with the next march', meta: '[Roles: marshal, sign-making, water]', impact: 'Thank you. The next one is already a little easier.', picks: 61, map: [150, 240, 'sprout', 'Signed up as a march marshal (training at the Rec center)'] },
-  { id: 'photos', label: 'Share photos to the march album', title: 'Add your photos to the march album', meta: 'Takes a minute', impact: 'Your photos are in. 1,400 photos and counting.', picks: 54, map: [176, 168, 'seeds', 'Added your photos from the route to the march album'] }
+  { id: 'meeting', group: 'cause', label: 'Follow-up meeting', title: 'Come to the follow-up meeting', meta: '[Tue] · [Library, 7pm] · 212 going', impact: 'You’re 1 of 213 going. The organizers just watched the number tick up.', picks: 212, map: [48, 62, 'flower', 'RSVP’d to the follow-up meeting at the Library'] },
+  { id: 'chat', group: 'people', label: 'Group chat for marchers', title: 'Join the marchers’ group chat', meta: '[Signal / WhatsApp link]', impact: 'You’re in. 188 marchers are already talking about what’s next.', picks: 188, map: [128, 150, 'seeds', 'Joined the marchers’ group chat from home'] },
+  { id: 'neighbors', group: 'people', label: 'Meet marchers near you', title: 'Meet marchers from Fishtown', meta: '38 people near you planted seeds', impact: 'Rosa, Dev and 36 others from Fishtown marched too. You’ll meet at the Cafe on Sunday.', picks: 140, map: [222, 150, 'flower', 'Met 5 Fishtown marchers at the Cafe'] },
+  { id: 'council', group: 'cause', label: 'Contact your council member', title: 'Tell your council member you were there', meta: 'Script ready · about 2 minutes', impact: 'Your message joins 96 others from today. That’s hard to ignore.', picks: 96, map: [40, 180, 'sprout', 'Wrote to your council member about the march'] },
+  { id: 'volunteer', group: 'next', label: 'Volunteer for the next action', title: 'Sign up to help with the next march', meta: '[Roles: marshal, sign-making, water]', impact: 'Thank you. The next one is already a little easier.', picks: 61, map: [150, 240, 'sprout', 'Signed up as a march marshal (training at the Rec center)'] },
+  { id: 'speak', group: 'cause', label: 'Speak at the school board meeting', title: 'Sign up to speak at the school board meeting', meta: '[Date] · 2 minutes of public comment, script help included', impact: 'You’re signed up. 14 marchers will speak that night.', picks: 47, map: [300, 62, 'flower', 'Signed up to speak at the school board meeting'] },
+  { id: 'ride', group: 'next', label: 'Find a ride buddy for next time', title: 'Find a ride buddy for the next march', meta: 'Matched with someone near you', impact: 'You’re matched with Dev, two blocks away.', picks: 39, map: [262, 96, 'seeds', 'Found a ride buddy for the next march'] },
+  { id: 'photos', group: 'people', label: 'Share photos to the march album', title: 'Add your photos to the march album', meta: 'Takes a minute', impact: 'Your photos are in. 1,400 photos and counting.', picks: 54, map: [176, 168, 'seeds', 'Added your photos from the route to the march album'] }
 ];
 const PATHS = {
   cause: { kind: 'oak', label: 'Keep pushing on the issue', meta: 'Stay with the cause', role: 'Stay with the cause', order: ['meeting', 'council', 'volunteer', 'chat', 'neighbors', 'photos'] },
@@ -52,6 +54,20 @@ const SHARE = [
   { id: 'rosa', name: 'Rosa', kind: 'sun', title: 'Pass a seed to someone you marched with', meta: 'Rosa, from the rally point', impact: 'Rosa planted your seed and RSVP’d to the follow-up meeting.', map: [250, 120, 'tree', 'Rosa planted the seed you passed her'] },
   { id: 'jamal', name: 'Jamal', kind: 'oak', title: 'Bring your roommate to the follow-up', meta: 'Give Jamal a seed at the door', impact: 'Jamal planted your seed and wrote to his council member.', map: [70, 120, 'tree', 'Jamal planted the seed you gave him at the meeting'] }
 ];
+const GROUPS = { cause: 'Stay with the cause', people: 'Stay with each other', next: 'Help with the next one' };
+const CUSTOM_SPOTS = [[90, 240, 'flower'], [300, 240, 'flower'], [20, 130, 'flower'], [330, 120, 'flower']];
+const IDEA_CHIPS = ['Something for the parents at my kid’s school', 'A potluck so people actually get to know each other', 'Get people to the budget hearing in March'];
+const CHIP_DRAFTS = [
+  { title: 'Bring a parent from your kid’s school to the next PTA meeting', meta: '[PTA date] · [School] · about 1 hour' },
+  { title: 'Come to the marchers’ potluck', meta: '[Sun] · [Rec center] · bring a dish or just show up' },
+  { title: 'Show up at the March budget hearing', meta: '[Date] · City Hall · we’ll walk over together' }
+];
+function allOffers(s) { return [...OFFERS, ...s.custom]; }
+function makeCustom(s, title, when, group) {
+  const i = s.custom.length, spot = CUSTOM_SPOTS[i % CUSTOM_SPOTS.length];
+  const t = title.trim().replace(/^./, (c) => c.toUpperCase());
+  return { id: 'c' + (i + 1) + '-' + Date.now(), group: group || 'cause', mine: true, label: t, title: t, meta: (when || '').trim() || '[When] · [Where]', impact: 'You’re in. The organizers can see you did this.', picks: [34, 22, 18, 9][i % 4], map: [spot[0], spot[1], spot[2], t] };
+}
 const KIND_NAME = { sun: 'sunflower', oak: 'oak', clover: 'clover' };
 const CARE_STAGE = [0, 1, 2, 4];
 const HEADS = { 1: 'It sprouted!', 2: 'Look, a seedling.', 4: 'It bloomed!' };
@@ -68,12 +84,15 @@ const AFTER = [
 ].map(([x, y, type, text]) => ({ x, y, type, text, mine: false }));
 const plus = '<svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="13" cy="13" r="10"/><path d="M13 8 v10 M8 13 h10"/></svg>';
 const tick = '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M2 7 l3.5 3.5 L12 3"/></svg>';
-const START = { mode: 'org', screen: 'setup', offered: { meeting: true, chat: true, neighbors: true, council: true }, path: 'people', cared: {}, given: {}, planted: false, last: null, resting: false, mapTab: 'after', pinSel: -1, mapFresh: null, mapBack: 'home' };
+const START = { custom: [], adding: false, chat: [], chatStep: 0, draft: null, mode: 'org', screen: 'setup', offered: { meeting: true, chat: true, neighbors: true, council: true }, path: 'people', cared: {}, given: {}, planted: false, last: null, resting: false, mapTab: 'after', pinSel: -1, mapFresh: null, mapBack: 'home' };
 const pb = (stage, kind, w, h, o) => `<div style="width:${w}px;height:${h}px">${plantSVG(stage, kind, o)}</div>`;
 
 function offeredList(s, path) {
-  const order = path ? PATHS[path].order : OFFERS.map((o) => o.id);
-  return order.map((id) => OFFERS.find((o) => o.id === id)).filter((o) => s.offered[o.id]);
+  const all = allOffers(s);
+  let list = path ? [...PATHS[path].order.map((id) => OFFERS.find((o) => o.id === id)), ...s.custom] : all;
+  if (path) { const g = { cause: 'cause', people: 'people', next: 'next' }[path];
+    list = [...s.custom.filter((c) => c.group === g), ...list.filter((o) => !(o.mine && o.group === g))]; }
+  return list.filter((o) => o && s.offered[o.id]);
 }
 function derive(s) {
   const need = Math.max(1, Math.min(3, offeredList(s).length));
@@ -87,15 +106,43 @@ function view(s) {
   const p = PATHS[s.path], kind = p.kind, d = derive(s);
   switch (s.screen) {
   // ---------- Organizer ----------
-  case 'setup': return `<div class="col">
+  case 'setup': {
+    const row = (o) => `<button class="opt ${s.offered[o.id] ? 'on' : ''}" data-do="toggle" data-arg="${o.id}" aria-pressed="${!!s.offered[o.id]}"><span class="check">${s.offered[o.id] ? tick : ''}</span><span>${o.label}${o.mine ? `<span class="meta">${GROUPS[o.group]} · ${o.meta}</span>` : ''}</span></button>`;
+    const n = allOffers(s).filter((o) => s.offered[o.id]).length;
+    return `<div class="col">
     <div class="muted small">Organizer · set up before the event</div>
     <h1 style="font-size:30px">Give everyone at your event a seed.</h1>
-    <p>People who scan get a seed from your event. Your next steps are how they care for it. Once it blooms, they pass seeds on to people who weren’t there.</p>
+    <p>People who scan get a seed from your event. The activities you pick are how they care for it. Once it blooms, they pass seeds on to people who weren’t there.</p>
     <label class="field">Event name<input value="[${EVENT}]"></label>
     <div class="row" style="gap:12px"><label class="field" style="flex:1">Date<input value="[Sat, Dec 6]"></label><label class="field" style="flex:1">Expected crowd<input value="~1,200"></label></div>
-    <div style="font-size:20px;margin-top:4px">Next steps to offer</div>
-    ${OFFERS.map((o) => `<button class="opt ${s.offered[o.id] ? 'on' : ''}" data-do="toggle" data-arg="${o.id}" aria-pressed="${!!s.offered[o.id]}"><span class="check">${s.offered[o.id] ? tick : ''}</span>${o.label}</button>`).join('')}
-    <button class="btn" data-do="go" data-arg="sign">Make my QR sign</button></div>`;
+    <div class="row" style="margin-top:6px"><span style="font-size:22px">Activities to offer</span><span class="muted small">${n} picked</span></div>
+    <p class="small muted" style="margin-top:-8px">Marion suggests these for a march. Pick a few, or add your own.</p>
+    ${Object.entries(GROUPS).map(([g, label]) => `<div class="small" style="margin-bottom:-6px;color:#444">${label}</div>${OFFERS.filter((o) => o.group === g).map(row).join('')}`).join('')}
+    <div style="font-size:20px;margin-top:6px">Your own ideas</div>
+    ${s.custom.length ? s.custom.map(row).join('') : '<p class="small muted" style="margin-top:-8px">Nothing yet. You know your people best.</p>'}
+    ${s.adding ? `<div class="sk col" style="gap:10px">
+      <label class="field">What should people do?<input id="ci-title" placeholder="e.g. Bring a neighbor to the PTA meeting"></label>
+      <label class="field">When / where (optional)<input id="ci-when" placeholder="[Date] · [Place]"></label>
+      <label class="field">Best for
+        <select id="ci-group" style="font:inherit;font-size:18px;padding:6px;border:2px solid #222;border-radius:8px;background:#fbfbf8;color:#222">${Object.entries(GROUPS).map(([g, l]) => `<option value="${g}">${l}</option>`).join('')}</select></label>
+      <div class="row" style="gap:10px"><button class="btn ghost" data-do="cancelAdd">Cancel</button><button class="btn" data-do="addTyped">Add it</button></div>
+    </div>` : `<div class="row" style="gap:10px"><button class="btn ghost" data-do="startAdd" style="font-size:18px">+ Type an idea</button><button class="btn ghost" data-do="go" data-arg="coach" style="font-size:18px">Talk it through with Marion</button></div>`}
+    <button class="btn" data-do="go" data-arg="sign">Make my QR sign</button></div>`; }
+  case 'coach': {
+    const bubble = (m) => m.who === 'me'
+      ? `<div style="align-self:flex-end;max-width:80%;background:#222;color:#fbfbf8;padding:8px 12px;border-radius:14px 14px 2px 14px;font-size:18px">${m.text}</div>`
+      : `<div style="align-self:flex-start;max-width:85%;border:2px solid #222;padding:8px 12px;border-radius:14px 14px 14px 2px;font-size:18px">${m.text}</div>`;
+    const card = s.draft ? `<div class="sk" style="align-self:stretch;display:flex;flex-direction:column;gap:4px;border-style:dashed"><span class="small muted">Draft activity</span><span style="font-size:19px">${s.draft.title}</span><span class="small muted">${s.draft.meta}</span><span class="small">${s.draft.group ? GROUPS[s.draft.group] : '[Best for: ?]'} · counts as caring for their seed</span></div>` : '';
+    const chips = s.chatStep === 0 ? IDEA_CHIPS : s.chatStep === 1 ? Object.values(GROUPS) : [];
+    return `<div class="col" style="min-height:100%" data-scroll-end>
+    <div class="row"><h2 style="font-size:26px">Shape an idea with Marion</h2></div>
+    <div class="col" style="gap:10px">${s.chat.map(bubble).join('')}${card}</div>
+    <div style="margin-top:auto" class="col">
+      ${chips.length ? `<div style="display:flex;flex-wrap:wrap;gap:8px">${chips.map((c, i) => `<button class="proto" style="width:auto;border-style:solid;color:#222" data-do="chip" data-arg="${i}">${c}</button>`).join('')}</div>` : ''}
+      ${s.chatStep === 2 ? `<button class="btn" data-do="addDraft">Add it to my activities</button><button class="btn ghost" data-do="go" data-arg="setup">Not now</button>`
+        : `<div class="row" style="gap:8px;align-items:center"><label style="flex:1" class="field"><span class="small">${s.chatStep === 0 ? 'Your idea, as rough as you like' : 'Or type it'}</span><input id="chat-in" placeholder="Type here…"></label><button class="btn" style="width:auto" data-do="send">Send</button></div>
+          <button class="btn ghost" data-do="go" data-arg="setup">Back to setup</button>`}
+    </div></div>`; }
   case 'sign': return `<div class="col">
     <div class="muted small">Organizer · print it, hold it up, put it on the screen</div>
     <div class="poster pop"><div style="font-size:26px;line-height:1.1">Marched today?<br>Take a seed home.</div><div class="qr"><span>[ QR ]</span></div><div style="font-size:17px">[${EVENT}]<br>Scan, then help it grow</div></div>
@@ -162,7 +209,7 @@ function view(s) {
     ${s.resting ? '' : list}
     <button class="btn ghost" data-do="map" data-arg="home">See the march garden map</button>
     <button class="proto" data-do="rest">Prototype only: skip ahead 3 weeks with no activity</button></div>`; }
-  case 'done': { const o = OFFERS.find((x) => x.id === s.last); const bloomed = d.careN >= d.need;
+  case 'done': { const o = allOffers(s).find((x) => x.id === s.last); const bloomed = d.careN >= d.need;
     return `<div class="col center">
     <h1 class="pop" style="font-size:38px">${HEADS[d.stage]}</h1>${pb(d.stage, kind, 230, 253, { fresh: true })}
     <div class="sk pop" style="width:100%;font-size:21px;animation-delay:.5s">${o.impact}</div>
@@ -192,7 +239,7 @@ function view(s) {
   case 'map': {
     const org = s.mode === 'org';
     const tab = org && s.mapTab === 'me' ? 'after' : s.mapTab;
-    const mine = org ? [] : [...OFFERS.filter((o) => s.cared[o.id]), ...SHARE.filter((a) => s.given[a.id])].map((a) => { const [x, y, type, text] = a.map; return { x, y, type, text, mine: true, fresh: a.id === s.mapFresh }; });
+    const mine = org ? [] : [...allOffers(s).filter((o) => s.cared[o.id]), ...SHARE.filter((a) => s.given[a.id])].map((a) => { const [x, y, type, text] = a.map; return { x, y, type, text, mine: true, fresh: a.id === s.mapFresh }; });
     const youWere = org ? [] : [{ x: 176, y: 150, type: 'seeds', mine: true, text: 'You scanned the sign here and got your seed' }];
     const pins = tab === 'day' ? [...ROUTE, ...youWere] : tab === 'me' ? [...youWere, ...mine] : [...AFTER, ...mine];
     const t = (id, label) => `<button class="${tab === id ? 'on' : ''}" data-do="mapt" data-arg="${id}">${label}</button>`;
@@ -207,7 +254,15 @@ function view(s) {
 }
 
 const app = makeApp(document.getElementById('app'), START, view, {
-  go: (a, screen) => a.set({ screen }),
+  go: (a, screen) => a.set(screen === 'coach' ? { screen, chatStep: 0, draft: null, chat: [{ who: 'marion', text: 'What do you want people to do after the march? It can be rough. I’ll help turn it into something people can finish in a few minutes.' }] } : { screen }),
+  startAdd: (a) => a.set({ adding: true }), cancelAdd: (a) => a.set({ adding: false }),
+  addTyped: (a) => { const t = document.getElementById('ci-title').value; if (!t.trim()) return document.getElementById('ci-title').focus();
+    const c = makeCustom(a.state, t, document.getElementById('ci-when').value, document.getElementById('ci-group').value);
+    a.set({ custom: [...a.state.custom, c], offered: { ...a.state.offered, [c.id]: true }, adding: false }); },
+  send: (a) => { const el = document.getElementById('chat-in'); if (el && el.value.trim()) coachReply(a, el.value.trim()); },
+  chip: (a, i) => { const s = a.state; coachReply(a, (s.chatStep === 0 ? IDEA_CHIPS : Object.values(GROUPS))[+i]); },
+  addDraft: (a) => { const s = a.state, c = makeCustom(s, s.draft.title, s.draft.meta, s.draft.group);
+    a.set({ custom: [...s.custom, c], offered: { ...s.offered, [c.id]: true }, screen: 'setup', draft: null }); },
   garden: (a) => a.set({ screen: 'garden', planted: true }),
   toggle: (a, id) => a.set({ offered: { ...a.state.offered, [id]: !a.state.offered[id] } }),
   mode: (a, m) => setMode(m),
@@ -221,6 +276,19 @@ const app = makeApp(document.getElementById('app'), START, view, {
   back: (a) => a.set({ screen: a.state.mapBack }),
   nudge: (a) => a.set({ nudged: true }), hi: (a) => a.set({ waved: true })
 });
+// Scripted stand-in for the Marion coach: turns a rough idea into a small, doable activity.
+function coachReply(a, text) {
+  const s = a.state, chat = [...s.chat, { who: 'me', text }];
+  if (s.chatStep === 0) {
+    const t = text.replace(/^(something|maybe|i want to|i'd like to|get people to)\s+/i, '').replace(/[.!]+$/, '');
+    const chip = IDEA_CHIPS.indexOf(text);
+    const draft = chip >= 0 ? CHIP_DRAFTS[chip] : { title: /^(a|an|the)\s/i.test(t) ? 'Join ' + t : t.charAt(0).toUpperCase() + t.slice(1), meta: '[When] · [Where] · about 1 hour' };
+    a.set({ chat: [...chat, { who: 'marion', text: 'Good one. Here’s a version someone could say yes to in under a minute. You can edit the details later. Who is it best for?' }], draft, chatStep: 1 });
+  } else if (s.chatStep === 1) {
+    const g = Object.keys(GROUPS).find((k) => GROUPS[k].toLowerCase() === text.toLowerCase()) || (/(people|each other|friend|together|potluck|know)/i.test(text) ? 'people' : /(next|help|volunteer|ride)/i.test(text) ? 'next' : 'cause');
+    a.set({ chat: [...chat, { who: 'marion', text: `Got it, “${GROUPS[g]}.” I’ll suggest it first to marchers who picked that path. Want to add it?` }], draft: { ...s.draft, group: g }, chatStep: 2 });
+  }
+}
 function setMode(m) {
   const org = m.startsWith('org');
   app.set({ mode: org ? 'org' : 'att', screen: m === 'org-dash' ? 'dash' : org ? 'setup' : 'scan' });

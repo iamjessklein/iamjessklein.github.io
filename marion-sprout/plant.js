@@ -36,7 +36,7 @@ document.body.insertAdjacentHTML('afterbegin',
 function makeApp(root, initial, view, handlers) {
   const app = { state: { ...initial } };
   app.set = (patch) => { app.state = { ...app.state, ...patch }; draw(); };
-  function draw() { root.innerHTML = view(app.state); root.scrollTop = 0; }
+  function draw() { root.innerHTML = view(app.state); root.scrollTop = root.querySelector('[data-scroll-end]') ? root.scrollHeight : 0; }
   root.addEventListener('click', (e) => {
     const el = e.target.closest('[data-do]');
     if (!el || !root.contains(el)) return;
