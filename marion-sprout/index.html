@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marion · Sprout prototypes (lo-fi)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="lofi.css">
+<style>
+body { justify-content: flex-start; }
+.wrap { max-width: 760px; width: 100%; display: flex; flex-direction: column; gap: 18px; padding: 24px 8px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; }
+.card { background: #fbfbf8; display: flex; flex-direction: column; gap: 10px; text-decoration: none; color: #222; }
+.card:hover { background: #fff; }
+.card .art { height: 150px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="tag" style="align-self:flex-start">lo-fi prototypes · not final design</div>
+  <h1 style="font-size:44px">Sprout</h1>
+  <p>A concept for the long-term feeling we want Marion to give people: the small things you do add up, and you’re part of something. You get a seed, your civic actions help it grow, and it ends up in a shared garden. Plants rest when you’re away. They never wilt.</p>
+  <div class="cards">
+    <a class="card sk" href="sprout.html"><div class="art">PLANT1</div><h2 style="font-size:26px">v1 · Neighbor</h2><p class="small">Quiz picks your seed → small neighborhood actions grow it → planted in the Fishtown community garden.</p></a>
+    <a class="card sk" href="sprout-organizer.html"><div class="art">PLANT2</div><h2 style="font-size:26px">v2 · After the protest</h2><p class="small">An organizer puts up a QR sign. Marchers get a seed from the event and pick next steps to stay with the cause or with each other. The organizer watches the march garden grow.</p></a>
+  </div>
+  <p class="small muted">Placeholders in [brackets] are stand-ins. Best viewed on a phone or a narrow window.</p>
+</div>
+<script src="plant.js"></script>
+<script>
+document.querySelectorAll('.art').forEach((el, i) => { el.innerHTML = plantSVG(i ? 4 : 2, i ? 'sun' : 'oak'); });
+</script>
+</body>
+</html>

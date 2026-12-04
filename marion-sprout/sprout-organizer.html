@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sprout v2: after the protest (lo-fi prototype)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="lofi.css">
+<style>
+.stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.stat { display: flex; flex-direction: column; padding: 10px 12px; }
+.stat b { font-size: 30px; font-weight: 400; line-height: 1; }
+.barrow { display: grid; grid-template-columns: 1fr 120px 36px; gap: 8px; align-items: center; font-size: 16px; }
+.field { display: flex; flex-direction: column; gap: 4px; font-size: 16px; color: #444; }
+.field input { font: inherit; font-size: 19px; color: #222; background: transparent; border: 0; border-bottom: 2px solid #222; padding: 4px 2px; }
+.check { width: 22px; height: 22px; border: 2px solid currentColor; border-radius: 4px; flex: none; display: flex; align-items: center; justify-content: center; }
+.poster { border: 3px solid #222; padding: 20px; display: flex; flex-direction: column; gap: 12px; align-items: center; text-align: center; background: #fff; transform: rotate(-1deg); }
+.qr { width: 150px; height: 150px; border: 2px solid #222; background: repeating-conic-gradient(#222 0 25%, #fbfbf8 0 50%) 0 0 / 30px 30px; display: flex; align-items: center; justify-content: center; }
+.qr span { background: #fbfbf8; padding: 2px 6px; font-size: 15px; border: 1.5px solid #222; }
+.crowd { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 0; padding: 8px; background: repeating-linear-gradient(0deg, #fbfbf8 0 22px, #f1f1ed 22px 24px); }
+.crowd svg { width: 100%; height: 44px; }
+</style>
+</head>
+<body>
+<div class="controls" role="group" aria-label="Whose view">
+  <button data-mode="org">Organizer view</button><button data-mode="att">Marcher view</button>
+</div>
+<div class="phone">
+  <div class="bar"><div class="logo">Marion</div><div class="tag">lo-fi prototype</div></div>
+  <main id="app"></main>
+</div>
+<div class="controls"><a href="./">All prototypes</a><button data-reset>Start over</button></div>
+<script src="plant.js"></script>
+<script>
+const EVENT = '[Fix Our Schools March]';
+const OFFERS = [
+  { id: 'meeting', label: 'Follow-up meeting', title: 'Come to the follow-up meeting', meta: '[Tue] · [Library, 7pm] · 212 going', impact: 'You’re 1 of 213 going. The organizers just watched the number tick up.', picks: 212 },
+  { id: 'chat', label: 'Group chat for marchers', title: 'Join the marchers’ group chat', meta: '[Signal / WhatsApp link]', impact: 'You’re in. 188 marchers are already talking about what’s next.', picks: 188 },
+  { id: 'neighbors', label: 'Meet marchers near you', title: 'Meet marchers from Fishtown', meta: '38 people near you planted seeds', impact: 'Rosa, Dev and 36 others from Fishtown marched too. They’re in your corner of the garden.', picks: 140 },
+  { id: 'council', label: 'Contact your council member', title: 'Tell your council member you were there', meta: 'Script ready · about 2 minutes', impact: 'Your message joins 96 others from today. That’s hard to ignore.', picks: 96 },
+  { id: 'volunteer', label: 'Volunteer for the next action', title: 'Sign up to help with the next march', meta: '[Roles: marshal, sign-making, water]', impact: 'Thank you. The next one is already a little easier.', picks: 61 },
+  { id: 'photos', label: 'Share photos to the march album', title: 'Add your photos to the march album', meta: 'Takes a minute', impact: 'Your photos are in. 1,400 photos and counting.', picks: 54 }
+];
+const PATHS = {
+  cause: { kind: 'oak', label: 'Keep pushing on the issue', meta: 'Stay with the cause', role: 'Stay with the cause', order: ['meeting', 'council', 'volunteer', 'chat', 'neighbors', 'photos'] },
+  people: { kind: 'sun', label: 'Stay close to the people I marched with', meta: 'Stay with each other', role: 'Stay with each other', order: ['neighbors', 'chat', 'photos', 'meeting', 'council', 'volunteer'] },
+  next: { kind: 'clover', label: 'Help make the next one happen', meta: 'Lend a hand', role: 'Lend a hand', order: ['volunteer', 'meeting', 'chat', 'neighbors', 'council', 'photos'] }
+};
+const KIND_NAME = { sun: 'sunflower', oak: 'oak', clover: 'clover' };
+const HEADS = ['', 'It sprouted!', 'Look, a seedling.', 'It’s getting tall.', 'It bloomed!'];
+const BED = [['Rosa','clover',3],['Dev','sun',4],['Kim','oak',2],['Jamal','sun',3],['Lee','oak',4],['Priya','clover',1],['Tom','sun',2]];
+const plus = '<svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="13" cy="13" r="10"/><path d="M13 8 v10 M8 13 h10"/></svg>';
+const tick = '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M2 7 l3.5 3.5 L12 3"/></svg>';
+const START = { mode: 'org', screen: 'setup', offered: { meeting: true, chat: true, neighbors: true, council: true }, path: 'people', stage: 0, done: {}, last: null, resting: false };
+const pb = (stage, kind, w, h, o) => `<div style="width:${w}px;height:${h}px">${plantSVG(stage, kind, o)}</div>`;
+
+function offeredList(s, path) {
+  const order = path ? PATHS[path].order : OFFERS.map((o) => o.id);
+  return order.map((id) => OFFERS.find((o) => o.id === id)).filter((o) => s.offered[o.id]);
+}
+
+function view(s) {
+  const p = PATHS[s.path], kind = p.kind, left = 4 - s.stage;
+  switch (s.screen) {
+  // ---------- Organizer ----------
+  case 'setup': return `<div class="col">
+    <div class="muted small">Organizer · set up before the event</div>
+    <h1 style="font-size:30px">Turn today’s crowd into a garden.</h1>
+    <p>Everyone who scans gets a seed from your event and a few next steps you pick. Their seeds grow as they follow through.</p>
+    <label class="field">Event name<input value="${EVENT}"></label>
+    <div class="row" style="gap:12px"><label class="field" style="flex:1">Date<input value="[Sat, Dec 6]"></label><label class="field" style="flex:1">Expected crowd<input value="~1,200"></label></div>
+    <div style="font-size:20px;margin-top:4px">Next steps to offer</div>
+    ${OFFERS.map((o) => `<button class="opt ${s.offered[o.id] ? 'on' : ''}" data-do="toggle" data-arg="${o.id}" aria-pressed="${!!s.offered[o.id]}"><span class="check">${s.offered[o.id] ? tick : ''}</span>${o.label}</button>`).join('')}
+    <button class="btn" data-do="go" data-arg="sign">Make my QR sign</button></div>`;
+  case 'sign': return `<div class="col">
+    <div class="muted small">Organizer · print it, hold it up, put it on the screen</div>
+    <div class="poster pop"><div style="font-size:26px;line-height:1.1">Marched today?<br>Plant a seed.</div><div class="qr"><span>[ QR ]</span></div><div style="font-size:17px">${EVENT}<br>Scan to find your next step</div></div>
+    <p>People scan and get a seed from today. They pick a next step without making an account first.</p>
+    <button class="btn" data-do="mode" data-arg="att">See what marchers see</button>
+    <button class="btn ghost" data-do="go" data-arg="dash">Jump to 1 week later</button></div>`;
+  case 'dash': { const offers = offeredList(s), max = Math.max(...offers.map((o) => o.picks), 1);
+    const crowd = Array.from({ length: 32 }, (_, i) => [((i * 7) % 5), ['sun', 'oak', 'clover'][i % 3]]);
+    return `<div class="col">
+    <div class="muted small">Organizer · 1 week after the march</div>
+    <h2>Your march garden</h2>
+    <div class="sk crowd" aria-label="Many small plants at different stages">${crowd.map(([st, k]) => plantSVG(Math.min(st, 4), k)).join('')}</div>
+    <div class="stats">
+      <div class="sk stat"><b>1,200</b><span class="small muted">marched</span></div>
+      <div class="sk stat"><b>684</b><span class="small muted">planted a seed</span></div>
+      <div class="sk stat"><b>451</b><span class="small muted">took a next step</span></div>
+      <div class="sk stat"><b>97</b><span class="small muted">in full bloom</span></div>
+    </div>
+    <div style="font-size:20px">What people picked</div>
+    ${offers.map((o) => `<div class="barrow"><span>${o.label}</span><div class="meter"><div style="width:${Math.round(o.picks / max * 100)}%"></div></div><span class="muted">${o.picks}</span></div>`).join('')}
+    <div class="quest"><div style="font-size:18px">Where marchers live</div><div class="small" style="color:#444">Fishtown 38 · Kensington 31 · Port Richmond 22 · [more]</div></div>
+    <button class="btn" data-do="nudge">${s.nudged ? 'Sent. You’ll see who wakes up.' : 'Send a friendly hello to 233 seeds that haven’t sprouted'}</button>
+    <p class="muted small">No guilt trips. Seeds that aren’t growing just rest.</p></div>`; }
+  // ---------- Marcher ----------
+  case 'scan': return `<div class="col center">
+    <div class="muted small">Opened from the QR code at the march</div>
+    <h1 style="font-size:30px">You were at the ${EVENT.replace(/[\[\]]/g, '')}.</h1>
+    <p>About 1,200 people showed up today. That energy doesn’t have to end when the march does.</p>
+    ${pb(0, 'sun', 180, 198, { fresh: true })}
+    <div class="sk" style="width:100%;font-size:20px">Here’s a seed from today.</div>
+    <button class="btn" data-do="go" data-arg="pick">What’s next?</button></div>`;
+  case 'pick': return `<div class="col">
+    <h2>How do you want to keep going?</h2>
+    <p class="muted">Pick one. You can do more later.</p>
+    ${Object.entries(PATHS).map(([id, x]) => `<button class="opt" data-do="path" data-arg="${id}"><span>${x.label}<span class="meta">${x.meta}</span></span></button>`).join('')}</div>`;
+  case 'seed': return `<div class="col center pop">
+    <div class="muted">Your path</div><h1 style="font-size:36px">${p.role}</h1>
+    ${pb(0, kind, 180, 198, { fresh: true })}
+    <div class="sk" style="width:100%;font-size:20px">Your <b>${KIND_NAME[kind]}</b> seed is planted in the march garden with 684 others.</div>
+    <div class="sk" style="width:100%;text-align:left"><label class="field">Keep your seed? Get a link by text.<input placeholder="[phone number]"></label></div>
+    <button class="btn" data-do="go" data-arg="home">Text me my seed</button>
+    <button class="btn ghost" data-do="go" data-arg="home">Maybe later</button></div>`;
+  case 'home': { const todo = offeredList(s, s.path).filter((o) => !s.done[o.id]).slice(0, 4); return `<div class="col">
+    <div class="row"><h2 style="font-size:26px">My march ${KIND_NAME[kind]}</h2><span class="muted">${STAGE_NAMES[s.stage]}</span></div>
+    <div class="sk col center" style="gap:6px">${pb(s.stage, kind, 170, 187, { resting: s.resting })}
+      <div class="dots">${[1,2,3,4].map((n) => `<span class="dot ${n <= s.stage ? 'on' : ''}"></span>`).join('')}</div>
+      <p style="font-size:18px;text-align:center">${s.resting ? 'Resting. After a big day, a quiet stretch is normal. It’ll be right here.' : s.stage === 0 ? 'Pick one next step from today and watch it grow.' : left > 0 ? `${left} more step${left > 1 ? 's' : ''} until it blooms.` : 'In full bloom. Go see who else is growing.'}</p>
+      ${s.resting ? '<button class="btn ghost" data-do="wake">Wake it up</button>' : ''}
+      ${s.stage >= 4 && !s.resting ? '<button class="btn" data-do="go" data-arg="garden">See the march garden</button>' : ''}</div>
+    <div class="quest"><div class="row" style="font-size:18px"><span>March garden</span><span class="muted">451 of 600</span></div><div class="meter"><div style="width:75%"></div></div><div class="small" style="color:#444">When 600 marchers take a next step, the whole garden blooms.</div></div>
+    ${!s.resting && todo.length ? '<div style="font-size:20px">Next steps from today</div>' + todo.map((o) => `<button class="opt" data-do="act" data-arg="${o.id}">${plus}<span>${o.title}<span class="meta">${o.meta}</span></span></button>`).join('') : ''}
+    <button class="proto" data-do="rest">Prototype only: skip ahead 3 weeks with no activity</button></div>`; }
+  case 'done': return `<div class="col center">
+    <h1 class="pop" style="font-size:38px">${HEADS[s.stage]}</h1>${pb(s.stage, kind, 230, 253, { fresh: true })}
+    <div class="sk pop" style="width:100%;font-size:21px;animation-delay:.5s">${OFFERS.find((o) => o.id === s.last).impact}</div>
+    <div class="muted">${STAGE_NAMES[s.stage]} · ${left > 0 ? left + ' to go' : 'in full bloom'}</div>
+    ${s.stage >= 4 ? '<button class="btn" data-do="go" data-arg="garden">See the march garden</button>' : ''}
+    <button class="btn ghost" data-do="go" data-arg="home">Back to my ${KIND_NAME[kind]}</button></div>`;
+  case 'garden': { const cells = BED.map(([n, k, st]) => ({ n, k, st, me: false })); cells.splice(3, 0, { n: 'You', k: kind, st: 4, me: true });
+    return `<div class="col">
+    <div class="muted small">${EVENT.replace(/[\[\]]/g, '')} garden</div>
+    <h2>Your Fishtown corner</h2><p>These are marchers who live near you. You walked the same route on [Sat].</p>
+    <div class="sk garden">${cells.map((c) => `<div class="cell ${c.me ? 'pop' : ''}" style="${c.me ? 'animation-delay:.3s' : ''}">${plantSVG(c.st, c.k, { fresh: c.me })}<span class="name ${c.me ? 'me' : ''}">${c.n}</span></div>`).join('')}</div>
+    <div class="sk hatch ph" style="height:56px;font-size:17px">+ 676 more seeds across Philly</div>
+    <button class="btn" data-do="hi">${s.waved ? 'Waved! Rosa waved back.' : 'Wave to the Fishtown marchers'}</button>
+    <button class="btn ghost" data-do="mode" data-arg="org-dash">See the organizer’s view</button></div>`; }
+  }
+}
+
+const app = makeApp(document.getElementById('app'), START, view, {
+  go: (a, screen) => a.set({ screen }),
+  toggle: (a, id) => a.set({ offered: { ...a.state.offered, [id]: !a.state.offered[id] } }),
+  mode: (a, m) => setMode(m),
+  path: (a, id) => a.set({ path: id, screen: 'seed', stage: 0, done: {}, resting: false }),
+  act: (a, id) => a.set({ screen: 'done', stage: Math.min(4, a.state.stage + 1), done: { ...a.state.done, [id]: true }, last: id }),
+  rest: (a) => a.set({ resting: true }), wake: (a) => a.set({ resting: false }),
+  nudge: (a) => a.set({ nudged: true }), hi: (a) => a.set({ waved: true })
+});
+function setMode(m) {
+  const org = m.startsWith('org');
+  app.set({ mode: org ? 'org' : 'att', screen: m === 'org-dash' ? 'dash' : org ? 'setup' : 'scan' });
+  document.querySelectorAll('[data-mode]').forEach((b) => b.classList.toggle('on', b.dataset.mode === (org ? 'org' : 'att')));
+}
+document.querySelectorAll('[data-mode]').forEach((b) => (b.onclick = () => setMode(b.dataset.mode)));
+document.querySelector('[data-reset]').onclick = () => { app.set(START); setMode('org'); };
+setMode('org');
+</script>
+</body>
+</html>

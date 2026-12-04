@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sprout v1: neighbor flow (lo-fi prototype)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="lofi.css">
+</head>
+<body>
+<div class="phone">
+  <div class="bar"><div class="logo">Marion</div><div class="tag">lo-fi prototype</div></div>
+  <main id="app"></main>
+</div>
+<div class="controls"><a href="./">All prototypes</a><button data-reset>Start over</button></div>
+<script src="plant.js"></script>
+<script>
+const KINDS = {
+  sun: { name: 'sunflower', role: 'Connector', blurb: 'You bring people together. When you do something, word spreads.' },
+  oak: { name: 'oak', role: 'Steady organizer', blurb: 'You keep things on track. What you do builds things that last.' },
+  clover: { name: 'clover', role: 'Helper', blurb: 'You show up where it counts. What you do makes the work lighter.' }
+};
+const QS = [
+  { t: 'At a block party, you are probably…', o: [['Introducing people to each other', 'sun'], ['Making sure there is a sign-up sheet', 'oak'], ['Quietly refilling the lemonade', 'clover']] },
+  { t: 'A neighbor mentions a huge pothole. You…', o: [['Post it in the group chat', 'sun'], ['File a 311 request and track it', 'oak'], ['Put out a cone until it is fixed', 'clover']] },
+  { t: 'Your ideal Saturday for the neighborhood:', o: [['Hosting a stoop hangout', 'sun'], ['Running a meeting that ends on time', 'oak'], ['Pitching in at a park cleanup', 'clover']] }
+];
+const ACTS = [
+  { id: 'rsvp', title: 'RSVP to Thursday’s school board meeting', meta: '[Date] · [Location]', impact: 'You’re 1 of 42 neighbors going on Thursday.' },
+  { id: 'flyer', title: 'Share the meeting flyer', meta: 'Takes about a minute', impact: 'You helped 3 neighbors hear about this.' },
+  { id: 'petition', title: 'Add your name to the crosswalk petition', meta: '[Petition name]', impact: 'You’re 1 of 318 names. Only 82 to go.' },
+  { id: 'invite', title: 'Invite a neighbor to Marion', meta: 'Text them or share a link', impact: 'Maya joined! Your corner of the garden just got bigger.' }
+];
+const HEADS = ['', 'It sprouted!', 'Look, a seedling.', 'It’s getting tall.', 'It bloomed!'];
+const NB = [['Ana','oak',4],['Dev','sun',3],['Rosa','clover',4],['Kim','sun',4],['Jamal','oak',2],['Lee','clover',3],['Priya','sun',4],['Tom','oak',4],['Bea','clover',2],['Sam','sun',3],['Ola','oak',3],['Maya','clover',1],['Luis','sun',2],['Jo','clover',4]];
+const plus = '<svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="13" cy="13" r="10"/><path d="M13 8 v10 M8 13 h10"/></svg>';
+const START = { screen: 'welcome', q: 0, tally: { sun: 0, oak: 0, clover: 0 }, kind: 'sun', stage: 0, done: {}, last: null, resting: false };
+const pickKind = (t) => (t.sun >= t.oak && t.sun >= t.clover ? 'sun' : t.oak >= t.clover ? 'oak' : 'clover');
+
+function plantBlock(s, w, h, opts) { return `<div style="width:${w}px;height:${h}px">${plantSVG(s.stage, s.kind, opts)}</div>`; }
+
+function view(s) {
+  const k = KINDS[s.kind], left = 4 - s.stage;
+  if (s.screen === 'welcome') return `<div class="col">
+    <div class="sk hatch ph" style="height:150px">[ welcome illustration ]</div>
+    <h1>Every neighborhood is a garden.</h1>
+    <p>You’ll get a seed. The small things you do for your neighborhood help it grow. Then you plant it alongside your neighbors.</p>
+    <p>First, a quick one: what kind of neighbor are you?</p>
+    <button class="btn" data-do="quiz">Take the 3-question quiz</button>
+    <button class="btn ghost" data-do="skip">Skip, just give me a seed</button></div>`;
+  if (s.screen === 'quiz') { const q = QS[s.q]; return `<div class="col">
+    <div class="qdots">${QS.map((_, i) => `<span class="${i <= s.q ? 'on' : ''}"></span>`).join('')}<span class="muted small" style="border:0;width:auto;margin-left:auto">${s.q + 1} of 3</span></div>
+    <h2>${q.t}</h2>
+    ${q.o.map(([t, kind]) => `<button class="opt" data-do="answer" data-arg="${kind}">${t}</button>`).join('')}
+    <p class="muted small">No wrong answers. This just picks your seed.</p></div>`; }
+  if (s.screen === 'result') return `<div class="col center pop">
+    <div class="muted">You’re a</div><h1 style="font-size:40px">${k.role}</h1><p>${k.blurb}</p>
+    ${plantBlock({ ...s, stage: 0 }, 200, 220, { fresh: true })}
+    <div class="sk" style="width:100%;font-size:20px">Here’s your <b>${k.name}</b> seed.<br>It’s from <u>Fishtown</u>, like you.</div>
+    <button class="btn" data-do="plant">Plant my seed</button></div>`;
+  if (s.screen === 'home') { const todo = ACTS.filter((a) => !s.done[a.id]); return `<div class="col">
+    <div class="row"><h2 style="font-size:28px">My ${k.name}</h2><span class="muted">${STAGE_NAMES[s.stage]}</span></div>
+    <div class="sk col center" style="gap:6px">${plantBlock(s, 180, 198, { resting: s.resting })}
+      <div class="dots">${[1,2,3,4].map((n) => `<span class="dot ${n <= s.stage ? 'on' : ''}"></span>`).join('')}</div>
+      <p class="center" style="font-size:18px;text-align:center">${s.resting ? 'Resting. Neighborhoods have slow seasons too. Nothing is lost, and it’ll be right here.' : s.stage === 0 ? 'Do one small thing below and watch what happens.' : left > 0 ? `${left} more small thing${left > 1 ? 's' : ''} until it blooms.` : 'In full bloom. It’s ready to join your neighbors.'}</p>
+      ${s.resting ? '<button class="btn ghost" data-do="wake">Wake it up</button>' : ''}
+      ${s.stage >= 4 && !s.resting ? '<button class="btn" data-do="garden">Plant it in the Fishtown garden</button>' : ''}</div>
+    <div class="quest"><div class="row" style="font-size:18px"><span>Spring planting</span><span class="muted">14 of 20</span></div><div class="meter"><div style="width:70%"></div></div><div class="small" style="color:#444">When 20 neighbors plant, the whole garden blooms.</div></div>
+    ${!s.resting && todo.length ? '<div style="font-size:20px">Small things to do this week</div>' + todo.map((a) => `<button class="opt" data-do="act" data-arg="${a.id}">${plus}<span>${a.title}<span class="meta">${a.meta}</span></span></button>`).join('') : ''}
+    <button class="proto" data-do="rest">Prototype only: skip ahead 3 weeks with no activity</button></div>`; }
+  if (s.screen === 'done') return `<div class="col center">
+    <h1 class="pop" style="font-size:38px">${HEADS[s.stage]}</h1>${plantBlock(s, 240, 264, { fresh: true })}
+    <div class="sk pop" style="width:100%;font-size:21px;animation-delay:.5s">${ACTS.find((a) => a.id === s.last).impact}</div>
+    <div class="muted">${STAGE_NAMES[s.stage]} · ${left > 0 ? left + ' to go' : 'ready to plant'}</div>
+    ${s.stage >= 4 ? '<button class="btn" data-do="garden">Plant it in the Fishtown garden</button>' : ''}
+    <button class="btn ghost" data-do="home">Back to my ${k.name}</button></div>`;
+  const cells = NB.map(([n, kind, st]) => ({ n, kind, st, me: false }));
+  cells.splice(5, 0, { n: 'You', kind: s.kind, st: 4, me: true });
+  return `<div class="col">
+    <h2>Fishtown community garden</h2><p>Your ${k.name} is growing alongside 14 neighbors now.</p>
+    <div class="sk garden">${cells.map((c) => `<div class="cell ${c.me ? 'pop' : ''}" style="${c.me ? 'animation-delay:.3s' : ''}">${plantSVG(c.st, c.kind, { fresh: c.me })}<span class="name ${c.me ? 'me' : ''}">${c.n}</span></div>`).join('')}</div>
+    <div class="quest"><div class="row" style="font-size:18px"><span>Spring planting</span><span class="muted">15 of 20</span></div><div class="meter"><div style="width:75%"></div></div><div class="small" style="color:#444">5 more neighbors and the whole garden blooms. Know someone?</div></div>
+    <button class="btn" data-do="restart">Start over</button></div>`;
+}
+
+const app = makeApp(document.getElementById('app'), START, view, {
+  quiz: (a) => a.set({ screen: 'quiz', q: 0, tally: { sun: 0, oak: 0, clover: 0 } }),
+  skip: (a) => a.set({ screen: 'result', kind: 'sun' }),
+  answer: (a, kind) => { const s = a.state, tally = { ...s.tally, [kind]: s.tally[kind] + 1 };
+    s.q >= 2 ? a.set({ screen: 'result', tally, kind: pickKind(tally) }) : a.set({ q: s.q + 1, tally }); },
+  plant: (a) => a.set({ screen: 'home', stage: 0, done: {}, resting: false }),
+  act: (a, id) => a.set({ screen: 'done', stage: Math.min(4, a.state.stage + 1), done: { ...a.state.done, [id]: true }, last: id }),
+  rest: (a) => a.set({ resting: true }), wake: (a) => a.set({ resting: false }),
+  home: (a) => a.set({ screen: 'home' }), garden: (a) => a.set({ screen: 'garden' }),
+  restart: (a) => a.set(START)
+});
+document.querySelector('[data-reset]').onclick = () => app.set(START);
+</script>
+</body>
+</html>
