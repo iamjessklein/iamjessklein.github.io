@@ -39,7 +39,11 @@ document.body.insertAdjacentHTML('afterbegin',
 function makeApp(root, initial, view, handlers) {
   const app = { state: { ...initial } };
   app.set = (patch) => { app.state = { ...app.state, ...patch }; draw(); };
-  function draw() { root.innerHTML = view(app.state); root.scrollTop = root.querySelector('[data-scroll-end]') ? root.scrollHeight : 0; }
+  function draw() {
+    root.innerHTML = view(app.state); root.scrollTop = root.querySelector('[data-scroll-end]') ? root.scrollHeight : 0;
+    const on = root.querySelector('.carousel .slot.on');
+    if (on) { const c = on.parentElement; c.scrollLeft = on.offsetLeft - c.offsetLeft - (c.clientWidth - on.offsetWidth) / 2; }
+  }
   root.addEventListener('click', (e) => {
     const el = e.target.closest('[data-do]');
     if (!el || !root.contains(el)) return;
@@ -116,4 +120,38 @@ function howItWorks(seedFrom, kind = 'sun', bloomNote) {
     [mini(kind === 'rare' ? p(4, 'rare', 40) + p(4, 'rare', 50) + p(2, 'rare', 40) : p(4, 'oak', 40) + p(4, 'sun', 50) + p(2, 'clover', 40)), '4. Join the garden', 'When their seeds sprout too, your patch joins the community garden.']
   ];
   return `<div class="how">${panels.map(([art, t, d]) => `<div class="sk" style="padding:8px 10px;display:flex;flex-direction:column;gap:4px">${art}<b style="font-weight:400;font-size:18px">${t}</b><span class="small" style="color:#444;line-height:1.25">${d}</span></div>`).join('')}</div>`;
+}
+
+// ---------- Snackable share cards ----------
+// ctx: { kind, plantName, seedLine, place, gardenName, stage, careN, giveN, patch:[{n,kind,st}], planted }
+function shareCards(ctx) {
+  const P = (st, k, w) => `<div style="width:${w}px;height:${Math.round(w * 1.1)}px">${plantSVG(st, k)}</div>`;
+  const cards = [{ id: 'seed', tag: 'Day 1', head: `I got a ${ctx.plantName} seed`, sub: ctx.seedLine, art: P(0, ctx.kind, 150) }];
+  if (ctx.stage >= 1 && ctx.stage < 4) cards.push({ id: 'grow', tag: 'Growing', head: `It’s a ${STAGE_NAMES[ctx.stage].toLowerCase()}!`, sub: `${ctx.careN} small thing${ctx.careN > 1 ? 's' : ''} for ${ctx.place} so far.`, art: P(ctx.stage, ctx.kind, 150) });
+  if (ctx.stage >= 4) cards.push({ id: 'bloom', tag: 'In bloom', head: `My ${ctx.plantName} bloomed`, sub: ctx.bloomLine || `${ctx.careN} small things for ${ctx.place} got it here.`, art: P(4, ctx.kind, 150) });
+  if (ctx.giveN > 0) cards.push({ id: 'seeds', tag: 'Passing it on', head: `${ctx.giveN} ${ctx.giveN > 1 ? 'people are' : 'person is'} growing one because of me`, sub: 'Want a seed? Tap the link.', art: `<div style="display:flex;align-items:flex-end">${P(4, ctx.kind, 90)}${ctx.patch.slice(1, 1 + ctx.giveN).map((c) => P(1, c.kind, 52)).join('')}</div>` });
+  if (ctx.planted) cards.push({ id: 'patch', tag: ctx.gardenName, head: 'Our patch made it into the garden', sub: ctx.patch.map((c) => c.n).join(' · '), art: `<div style="display:flex;align-items:flex-end">${ctx.patch.map((c) => P(c.st, c.kind, 52)).join('')}</div>` });
+  if (ctx.careN >= 2) cards.push({ id: 'recap', tag: 'My recap', head: `${ctx.careN + ctx.giveN} things I grew`, sub: `${ctx.careN} actions · ${ctx.giveN} seeds shared · ${ctx.place}`, art: `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px;font-size:30px;text-align:center"><b style="font-weight:400">${ctx.careN}</b><b style="font-weight:400">${ctx.giveN}</b><b style="font-weight:400">1</b><span style="font-size:13px">actions</span><span style="font-size:13px">seeds given</span><span style="font-size:13px">garden</span></div>` });
+  return cards;
+}
+function storyCard(c, link) {
+  return `<div class="story"><div class="row small" style="width:100%"><span>Marion · Sprout</span><span class="muted">${c.tag}</span></div>
+    <div style="flex:1;display:flex;align-items:center;justify-content:center">${c.art}</div>
+    <div style="font-size:24px;line-height:1.05;text-align:center">${c.head}</div>
+    <div class="small" style="text-align:center;color:#444">${c.sub}</div>
+    ${link ? `<div class="row small" style="width:100%;border-top:1.5px dashed #999;padding-top:6px;align-items:center"><span>Grow your own: [link]</span><span class="miniqr" aria-hidden="true"></span></div>` : ''}</div>`;
+}
+const SHARE_TARGETS = ['Instagram story', 'TikTok', 'Bluesky / X', 'Group chat', 'Save image', 'Copy link'];
+function shareView(ctx, s) {
+  const cards = shareCards(ctx), link = s.shareLink !== false;
+  const pref = cards.findIndex((c) => c.id === s.sharePref);
+  const sel = s.shareSel != null ? Math.min(s.shareSel, cards.length - 1) : pref >= 0 ? pref : cards.filter((c) => c.id !== 'recap').length - 1;
+  return `<div class="col">
+    <h2>Share your ${ctx.plantName}</h2>
+    <p class="small muted" style="margin-top:-8px">Little cards for your story or group chat. Swipe to pick one.</p>
+    <div class="carousel" role="list">${cards.map((c, i) => `<button class="slot ${i === sel ? 'on' : ''}" role="listitem" data-do="shareCard" data-arg="${i}" aria-pressed="${i === sel}">${storyCard(c, link)}</button>`).join('')}</div>
+    <button class="opt ${link ? 'on' : ''}" data-do="shareLink" aria-pressed="${link}"><span class="check">${link ? '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M2 7 l3.5 3.5 L12 3"/></svg>' : ''}</span><span>Add a seed link<span class="meta">Anyone who taps it gets a seed, and it counts as you sharing one.</span></span></button>
+    <div class="targets">${SHARE_TARGETS.map((t) => `<button class="btn ghost" data-do="shareTo" data-arg="${t}" style="font-size:17px;min-height:44px;padding:6px 8px">${t}</button>`).join('')}</div>
+    ${s.sharedTo ? `<div class="sk pop" style="font-size:18px">Shared to ${s.sharedTo} <span class="muted small">(prototype)</span>${link ? '. 2 people already grabbed a seed from your link.' : '.'}</div>` : ''}
+    <button class="btn ghost" data-do="shareBack">Back</button></div>`;
 }

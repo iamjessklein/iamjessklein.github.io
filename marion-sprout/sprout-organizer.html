@@ -208,7 +208,7 @@ function view(s) {
     const progress = d.careN >= d.need ? `<div class="packets">${SHARE.map((a) => `<div class="pk"><div class="art">${s.given[a.id] ? pb(1, a.kind, 60, 66) : `<div style="width:40px;height:50px">${packet()}</div>`}</div>${s.given[a.id] ? a.name : 'not given yet'}</div>`).join('')}</div>` : `<div class="dots">${Array.from({ length: d.need }, (_, i) => `<span class="dot ${i < d.careN ? 'on' : ''}"></span>`).join('')}</div>`;
     return `<div class="col">
     ${journey(d.step)}
-    <div class="row"><h2 style="font-size:26px">My ${F}</h2><span class="muted">${STAGE_NAMES[d.stage]}</span></div>
+    <div class="row" style="align-items:center"><h2 style="font-size:24px">My ${F}</h2><span style="display:flex;gap:8px;align-items:center"><span class="muted">${STAGE_NAMES[d.stage]}</span><button class="iconbtn" data-do="share" data-arg="home">Share</button></span></div>
     <div class="sk col center" style="gap:8px">${pb(d.stage, kind, 170, 187, { resting: s.resting })}
       ${progress}
       <p style="font-size:18px;text-align:center">${line}</p>
@@ -222,7 +222,9 @@ function view(s) {
     <div class="sk pop" style="width:100%;font-size:21px;animation-delay:.5s">${o.impact}</div>
     <div class="muted">${bloomed ? `Rare: you’re 1 of 98 ${F}s in bloom. It made 3 seeds to share.` : `${d.need - d.careN} more and it blooms`}</div>
     <button class="btn ${bloomed ? '' : 'ghost'}" data-do="go" data-arg="home">${bloomed ? 'Share my seeds' : `Back to my ${F}`}</button>
+    ${bloomed ? '<button class="btn ghost" data-do="share" data-arg="done">Share your bloom</button>' : ''}
     <button class="btn ghost" data-do="map" data-arg="done">See it on the map</button></div>`; }
+  case 'share': return shareView({ kind: 'rare', plantName: F, seedLine: `Only people at the ${EVENT} got one.`, bloomLine: `Rare: 1 of 98 ${F}s in bloom.`, place: 'the march', gardenName: 'March garden', stage: d.stage, careN: d.careN, giveN: d.giveN, planted: s.planted, patch: [{ n: 'Me', kind: 'rare', st: 4 }, ...SHARE.map((a) => ({ n: a.name, kind: 'rare', st: 2 }))] }, s);
   case 'gave': { const a = SHARE.find((x) => x.id === s.last);
     return `<div class="col center">
     <h1 class="pop" style="font-size:34px">${a.name} planted your seed!</h1>
@@ -241,7 +243,8 @@ function view(s) {
     <div class="small" style="margin-bottom:-8px">Other marchers from Fishtown</div>
     <div class="sk garden">${BED.map(([n, k, st]) => `<div class="cell">${plantSVG(st, k)}<span class="name">${n}</span></div>`).join('')}</div>
     <div class="sk hatch ph" style="height:56px;font-size:17px">+ 680 more patches across Philly</div>
-    <button class="btn" data-do="hi">${s.waved ? 'Waved! Dev waved back.' : 'Wave to the Fishtown marchers'}</button>
+    <button class="btn" data-do="share" data-arg="garden">Share my patch</button>
+    <button class="btn ghost" data-do="hi">${s.waved ? 'Waved! Dev waved back.' : 'Wave to the Fishtown marchers'}</button>
     <button class="btn ghost" data-do="mode" data-arg="org-dash">See the organizer’s view</button></div>`; }
   case 'map': {
     const org = s.mode === 'org';
@@ -282,6 +285,11 @@ const app = makeApp(document.getElementById('app'), START, view, {
   mapt: (a, t) => a.set({ mapTab: t, pinSel: -1, mapFresh: null }),
   pin: (a, i) => a.set({ pinSel: a.state.pinSel === +i ? -1 : +i, mapFresh: null }),
   back: (a) => a.set({ screen: a.state.mapBack }),
+  share: (a, from) => a.set({ screen: 'share', shareBack: from, shareSel: null, sharePref: { done: 'bloom', garden: 'patch', gave: 'seeds' }[from] || null, sharedTo: null }),
+  shareCard: (a, i) => a.set({ shareSel: +i, sharedTo: null }),
+  shareLink: (a) => a.set({ shareLink: a.state.shareLink === false }),
+  shareTo: (a, t) => a.set({ sharedTo: t }),
+  shareBack: (a) => a.set({ screen: a.state.shareBack }),
   nudge: (a) => a.set({ nudged: true }), hi: (a) => a.set({ waved: true })
 });
 // Scripted stand-in for the Marion coach: turns a rough idea into a small, doable activity.

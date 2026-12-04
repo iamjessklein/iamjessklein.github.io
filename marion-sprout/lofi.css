@@ -84,3 +84,11 @@ p { margin: 0; font-size: 19px; line-height: 1.35; }
 .patch { border: 2.5px solid #222; border-radius: 16px; padding: 8px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; background: #f4f4f0; }
 .patch .cell { display: flex; flex-direction: column; align-items: center; }
 .patch .cell svg { width: 70px; height: 77px; }
+.carousel { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 4px 2px 10px; margin: 0 -20px; padding-left: 20px; padding-right: 20px; }
+.carousel .slot { flex: none; scroll-snap-align: center; padding: 0; border: 0; background: none; cursor: pointer; font: inherit; color: inherit; border-radius: 16px; opacity: .55; transition: opacity .2s, transform .2s; }
+.carousel .slot.on { opacity: 1; transform: translateY(-3px); }
+.story { width: 220px; height: 391px; box-sizing: border-box; background: #fff; border: 2.5px solid #222; border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 6px; align-items: center; text-align: left; box-shadow: 4px 5px 0 #c9c9c4; }
+.slot.on .story { border-width: 3.5px; }
+.miniqr { width: 26px; height: 26px; border: 1.5px solid #222; background: repeating-conic-gradient(#222 0 25%, #fff 0 50%) 0 0 / 8px 8px; }
+.targets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.iconbtn { font: inherit; font-size: 16px; background: none; border: 1.5px solid #222; border-radius: 999px; padding: 4px 12px; min-height: 36px; cursor: pointer; color: #222; }
