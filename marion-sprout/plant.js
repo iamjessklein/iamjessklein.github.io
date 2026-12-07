@@ -40,7 +40,7 @@ function makeApp(root, initial, view, handlers) {
   const app = { state: { ...initial } };
   app.set = (patch) => { app.state = { ...app.state, ...patch }; draw(); };
   function draw() {
-    root.innerHTML = view(app.state); root.scrollTop = root.querySelector('[data-scroll-end]') ? root.scrollHeight : 0;
+    root.innerHTML = view(app.state); const end = root.querySelector('[data-scroll-end]'); root.scrollTop = end ? root.scrollHeight : 0; if (end) requestAnimationFrame(() => { root.scrollTop = root.scrollHeight; });
     if (window.mountRealMaps) mountRealMaps(root);
     if (app.onDraw) app.onDraw(app.state);
     const on = root.querySelector('.carousel .slot.on');

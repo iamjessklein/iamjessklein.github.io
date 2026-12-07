@@ -64,6 +64,44 @@ const CHIP_DRAFTS = [
   { title: 'Come to the marchers’ potluck', meta: '[Sun] · [Rec center] · bring a dish or just show up' },
   { title: 'Show up at the March budget hearing', meta: '[Date] · City Hall · we’ll walk over together' }
 ];
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const ORG_HELLO = 'Hi, I’m Marion. Let’s set up your event so everyone who comes leaves with a seed to grow. What’s the event?';
+function flowerIdeas(s) {
+  if (/school|class|teach/i.test(s.eventName || '')) return FLOWER_IDEAS;
+  const w = ((s.eventName || 'Block').match(/[A-Za-z]+/) || ['Block'])[0]; const W = w[0].toUpperCase() + w.slice(1).toLowerCase();
+  return [`${W} Poppy`, `${W} Bluebell`, `${W} Starflower`, `${W} Thistle`];
+}
+function orgChips(s) {
+  return [
+    ['Fix Our Schools March', 'Palmer Park cleanup', 'Town hall on the crosswalk'],
+    ['Sat, Dec 6 · about 1,200 people', 'Next Sunday · about 60 people'],
+    flowerIdeas(s),
+    ['Looks good', ...(s.showMore ? [] : ['Suggest more']), 'A potluck so people actually meet']
+  ][s.ostep] || [];
+}
+function eventCard(s, n) {
+  if (!s.eventName) return '';
+  return `<div class="sk" style="display:flex;gap:10px;align-items:center;padding:8px 12px;border-style:dashed">
+    <div style="width:56px;height:62px;flex:none">${plantSVG(s.ostep >= 3 ? 4 : 0, 'rare')}</div>
+    <div class="small" style="line-height:1.25"><b style="font-weight:400;font-size:17px">${esc(s.eventName)}</b><br>${s.eventWhen ? esc(s.eventWhen) : '<span class="muted">[when · how many]</span>'}<br>${s.ostep >= 3 ? `Seed: ${esc(s.flower)} · ${n} activities` : '<span class="muted">Seed: [not named yet]</span>'}</div></div>`;
+}
+function orgSay(a, text) {
+  const s = a.state, me = { who: 'me', text: esc(text) }, oc = [...s.oc, me];
+  if (s.ostep === 0) return a.set({ eventName: text, oc: [...oc, { who: 'marion', text: `Love it. When is ${esc(text)}, and about how many people do you expect?` }], ostep: 1 });
+  if (s.ostep === 1) { const nx = { ...s, eventName: s.eventName };
+    return a.set({ eventWhen: text, oc: [...oc, { who: 'marion', text: `Here’s the fun part. Every seed from ${esc(s.eventName)} blooms into a rare flower that only your people can grow. What should we call it? A few ideas below, or make one up.`, html: `<div style="width:90px;height:99px;margin:6px auto 0">${plantSVG(4, 'rare')}</div>` }], ostep: 2 }); }
+  if (s.ostep === 2) return a.set({ flower: text, oc: [...oc, { who: 'marion', text: `The ${esc(text)}. Beautiful. Next: how will people care for their seeds? These next steps usually work well after an event like yours. Tap to keep or drop any of them, or tell me your own idea.` }], ostep: 3 });
+  if (s.ostep === 3) {
+    if (/^looks good/i.test(text)) { const n = allOffers(s).filter((o) => s.offered[o.id]).length;
+      return a.set({ oc: [...oc, { who: 'marion', text: `Here’s your event seed. People scan your sign, get a ${esc(s.flower)} seed, and care for it with these ${n} activities. Once it blooms, they pass seeds to people who weren’t there.` }], ostep: 4 }); }
+    if (/^suggest more/i.test(text)) return a.set({ showMore: true, offered: { ...s.offered, speak: true, ride: true }, oc: [...oc, { who: 'marion', text: 'Added two more: speaking at the school board meeting and finding a ride buddy for next time. Uncheck anything that doesn’t fit.' }] });
+    const chip = IDEA_CHIPS.indexOf(text);
+    const draft = chip >= 0 ? CHIP_DRAFTS[chip] : /potluck/i.test(text) ? CHIP_DRAFTS[1] : { title: text.replace(/^(something|maybe|i want to|i'd like to|get people to)\s+/i, '').replace(/^./, (c) => c.toUpperCase()), meta: '' };
+    const g = /(potluck|meet|together|friend|people|hang)/i.test(text) ? 'people' : /(volunteer|help|ride|next)/i.test(text) ? 'next' : 'cause';
+    const c = makeCustom(s, draft.title, draft.meta, g);
+    return a.set({ custom: [...s.custom, c], offered: { ...s.offered, [c.id]: true }, oc: [...oc, { who: 'marion', text: `Added “${esc(c.title)}.” I’ll suggest it first to people who want to ${GROUPS[g].toLowerCase()}. Anything else? If not, tap Looks good.` }] });
+  }
+}
 function allOffers(s) { return [...OFFERS, ...s.custom]; }
 function makeCustom(s, title, when, group) {
   const i = s.custom.length, spot = CUSTOM_SPOTS[i % CUSTOM_SPOTS.length];
@@ -87,7 +125,7 @@ const AFTER = [
 ].map(([x, y, type, text]) => ({ x, y, type, text, mine: false }));
 const plus = '<svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="13" cy="13" r="10"/><path d="M13 8 v10 M8 13 h10"/></svg>';
 const tick = '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M2 7 l3.5 3.5 L12 3"/></svg>';
-const START = { flower: 'Schoolhouse Poinsettia', custom: [], adding: false, chat: [], chatStep: 0, draft: null, mode: 'org', screen: 'setup', offered: { meeting: true, chat: true, neighbors: true, council: true }, path: 'people', cared: {}, given: {}, planted: false, last: null, resting: false, mapTab: 'after', pinSel: -1, mapFresh: null, mapBack: 'home' };
+const START = { oc: [{ who: 'marion', text: ORG_HELLO }], ostep: 0, eventName: '', eventWhen: '', showMore: false, flower: 'Schoolhouse Poinsettia', custom: [], adding: false, chat: [], chatStep: 0, draft: null, mode: 'org', screen: 'setup', offered: { meeting: true, chat: true, neighbors: true, council: true }, path: 'people', cared: {}, given: {}, planted: false, last: null, resting: false, mapTab: 'after', pinSel: -1, mapFresh: null, mapBack: 'home' };
 const pb = (stage, kind, w, h, o) => `<div style="width:${w}px;height:${h}px">${plantSVG(stage, kind, o)}</div>`;
 
 function offeredList(s, path) {
@@ -106,37 +144,26 @@ function derive(s) {
 }
 
 function view(s) {
-  const p = PATHS[s.path], kind = 'rare', d = derive(s), F = s.flower || 'event flower';
+  const p = PATHS[s.path], kind = 'rare', d = derive(s), F = s.flower || 'event flower', EV = s.eventName || EVENT;
   switch (s.screen) {
   // ---------- Organizer ----------
   case 'setup': {
-    const row = (o) => `<button class="opt ${s.offered[o.id] ? 'on' : ''}" data-do="toggle" data-arg="${o.id}" aria-pressed="${!!s.offered[o.id]}"><span class="check">${s.offered[o.id] ? tick : ''}</span><span>${o.label}${o.mine ? `<span class="meta">${GROUPS[o.group]} · ${o.meta}</span>` : ''}</span></button>`;
+    const bubble = (m) => m.who === 'me'
+      ? `<div class="bub me">${m.text}</div>`
+      : `<div class="bub">${m.text}${m.html || ''}</div>`;
+    const offerRow = (o) => `<button class="opt ${s.offered[o.id] ? 'on' : ''}" data-do="toggle" data-arg="${o.id}" aria-pressed="${!!s.offered[o.id]}" style="padding:8px 12px;min-height:44px;font-size:17px"><span class="check">${s.offered[o.id] ? tick : ''}</span><span>${o.label}<span class="meta">${o.mine ? 'Your idea · ' : ''}${GROUPS[o.group]}</span></span></button>`;
+    const chips = orgChips(s);
     const n = allOffers(s).filter((o) => s.offered[o.id]).length;
-    return `<div class="col">
-    <div class="muted small">Organizer · set up before the event</div>
-    <h1 style="font-size:30px">Give everyone at your event a seed.</h1>
-    <p>People who scan get a seed from your event. The activities you pick are how they care for it. Once it blooms, they pass seeds on to people who weren’t there.</p>
-    <label class="field">Event name<input value="[${EVENT}]"></label>
-    <div class="row" style="gap:12px"><label class="field" style="flex:1">Date<input value="[Sat, Dec 6]"></label><label class="field" style="flex:1">Expected crowd<input value="~1,200"></label></div>
-    <div class="sk col" style="gap:8px">
-      <div class="row" style="align-items:center"><span style="font-size:22px">Your event’s flower</span><div style="width:64px;height:70px;margin:-6px 0">${plantSVG(4, 'rare')}</div></div>
-      <p class="small" style="color:#444;margin-top:-8px">Every seed from your event blooms into a rare flower that only your people can grow. Give it a name they’ll remember.</p>
-      <label class="field">Flower name<input id="flower-name" value="${s.flower}"></label>
-      <div style="display:flex;flex-wrap:wrap;gap:6px"><span class="small muted" style="width:100%">Marion’s ideas</span>${FLOWER_IDEAS.map((f) => `<button class="proto" style="width:auto;min-height:36px;padding:4px 10px;${f === s.flower ? 'background:#222;color:#fbfbf8;border-style:solid' : 'color:#222;border-style:solid'}" data-do="flowerPick" data-arg="${f}">${f}</button>`).join('')}</div>
-    </div>
-    <div class="row" style="margin-top:6px"><span style="font-size:22px">Activities to offer</span><span class="muted small">${n} picked</span></div>
-    <p class="small muted" style="margin-top:-8px">Marion suggests these for a march. Pick a few, or add your own.</p>
-    ${Object.entries(GROUPS).map(([g, label]) => `<div class="small" style="margin-bottom:-6px;color:#444">${label}</div>${OFFERS.filter((o) => o.group === g).map(row).join('')}`).join('')}
-    <div style="font-size:20px;margin-top:6px">Your own ideas</div>
-    ${s.custom.length ? s.custom.map(row).join('') : '<p class="small muted" style="margin-top:-8px">Nothing yet. You know your people best.</p>'}
-    ${s.adding ? `<div class="sk col" style="gap:10px">
-      <label class="field">What should people do?<input id="ci-title" placeholder="e.g. Bring a neighbor to the PTA meeting"></label>
-      <label class="field">When / where (optional)<input id="ci-when" placeholder="[Date] · [Place]"></label>
-      <label class="field">Best for
-        <select id="ci-group" style="font:inherit;font-size:18px;padding:6px;border:2px solid #222;border-radius:8px;background:#fbfbf8;color:#222">${Object.entries(GROUPS).map(([g, l]) => `<option value="${g}">${l}</option>`).join('')}</select></label>
-      <div class="row" style="gap:10px"><button class="btn ghost" data-do="cancelAdd">Cancel</button><button class="btn" data-do="addTyped">Add it</button></div>
-    </div>` : `<div class="row" style="gap:10px"><button class="btn ghost" data-do="startAdd" style="font-size:18px">+ Type an idea</button><button class="btn ghost" data-do="go" data-arg="coach" style="font-size:18px">Talk it through with Marion</button></div>`}
-    <button class="btn" data-do="go" data-arg="sign">Make my QR sign</button></div>`; }
+    return `<div class="col" style="min-height:100%" data-scroll-end>
+    <div class="row small muted"><span>Organizer · set up your event with Marion</span></div>
+    ${eventCard(s, n)}
+    <div class="col" style="gap:10px">${s.oc.map(bubble).join('')}</div>
+    ${s.ostep === 3 ? `<div class="col" style="gap:8px">${[...OFFERS.filter((o) => s.showMore || ['meeting', 'chat', 'neighbors', 'council', 'volunteer', 'photos'].includes(o.id)), ...s.custom].map(offerRow).join('')}</div>` : ''}
+    <div style="margin-top:auto" class="col">
+      ${chips.length ? `<div style="display:flex;flex-wrap:wrap;gap:8px">${chips.map((c, i) => `<button class="iconbtn" data-do="ochip" data-arg="${i}">${c}</button>`).join('')}</div>` : ''}
+      ${s.ostep >= 4 ? `<button class="btn" data-do="go" data-arg="sign">Make my QR sign</button><button class="btn ghost" data-do="oback">Change the activities</button>`
+        : `<form class="row" style="gap:8px;align-items:flex-end" onsubmit="return false"><label style="flex:1" class="field"><span class="small">${['Event name', 'When and how many people', 'Flower name', 'Your own activity idea'][s.ostep]}</span><input id="oc-in" autocomplete="off" placeholder="Type to Marion…"></label><button class="btn" style="width:auto" data-do="osend">Send</button></form>`}
+    </div></div>`; }
   case 'coach': {
     const bubble = (m) => m.who === 'me'
       ? `<div style="align-self:flex-end;max-width:80%;background:#222;color:#fbfbf8;padding:8px 12px;border-radius:14px 14px 2px 14px;font-size:18px">${m.text}</div>`
@@ -154,7 +181,7 @@ function view(s) {
     </div></div>`; }
   case 'sign': return `<div class="col">
     <div class="muted small">Organizer · print it, hold it up, put it on the screen</div>
-    <div class="poster pop"><div style="font-size:26px;line-height:1.1">Marched today?<br>Take home a rare<br>${s.flower} seed.</div><div style="width:70px;height:77px;margin:-6px 0">${plantSVG(4, 'rare')}</div><div class="qr"><span>[ QR ]</span></div><div style="font-size:17px">[${EVENT}]<br>Scan, then help it grow</div></div>
+    <div class="poster pop"><div style="font-size:26px;line-height:1.1">Marched today?<br>Take home a rare<br>${s.flower} seed.</div><div style="width:70px;height:77px;margin:-6px 0">${plantSVG(4, 'rare')}</div><div class="qr"><span>[ QR ]</span></div><div style="font-size:17px">[${EV}]<br>Scan, then help it grow</div></div>
     <p>People scan and get a ${s.flower} seed. It only exists because of today, and the only way someone who wasn’t there can grow one is if a marcher shares a seed with them.</p>
     <button class="btn" data-do="mode" data-arg="att">See what marchers see</button>
     <button class="btn ghost" data-do="go" data-arg="dash">Jump to 1 week later</button></div>`;
@@ -179,7 +206,7 @@ function view(s) {
   // ---------- Marcher ----------
   case 'scan': return `<div class="col">
     <div class="muted small">Opened from the QR code at the march</div>
-    <h1 style="font-size:30px">You were at the ${EVENT}.</h1>
+    <h1 style="font-size:30px">You were at the ${EV}.</h1>
     <p>About 1,200 people showed up today. Here’s how to keep that going:</p>
     ${howItWorks(`A rare ${F} seed. Only people who were here get one.`, 'rare', `It blooms into a ${F}. Share its seeds so people who weren’t here can grow one too.`)}
     <button class="btn" data-do="go" data-arg="pick">Get my seed</button></div>`;
@@ -226,7 +253,7 @@ function view(s) {
     <button class="btn ${bloomed ? '' : 'ghost'}" data-do="go" data-arg="home">${bloomed ? 'Share my seeds' : `Back to my ${F}`}</button>
     ${bloomed ? '<button class="btn ghost" data-do="share" data-arg="done">Share your bloom</button>' : ''}
     <button class="btn ghost" data-do="map" data-arg="done">See it on the map</button></div>`; }
-  case 'share': return shareView({ kind: 'rare', plantName: F, seedLine: `Only people at the ${EVENT} got one.`, bloomLine: `Rare: 1 of 98 ${F}s in bloom.`, place: 'the march', gardenName: 'March garden', stage: d.stage, careN: d.careN, giveN: d.giveN, planted: s.planted, patch: [{ n: 'Me', kind: 'rare', st: 4 }, ...SHARE.map((a) => ({ n: a.name, kind: 'rare', st: 2 }))] }, s);
+  case 'share': return shareView({ kind: 'rare', plantName: F, seedLine: `Only people at the ${EV} got one.`, bloomLine: `Rare: 1 of 98 ${F}s in bloom.`, place: 'the march', gardenName: 'March garden', stage: d.stage, careN: d.careN, giveN: d.giveN, planted: s.planted, patch: [{ n: 'Me', kind: 'rare', st: 4 }, ...SHARE.map((a) => ({ n: a.name, kind: 'rare', st: 2 }))] }, s);
   case 'gave': { const a = SHARE.find((x) => x.id === s.last);
     return `<div class="col center">
     <h1 class="pop" style="font-size:34px">${a.name} planted your seed!</h1>
@@ -237,7 +264,7 @@ function view(s) {
   case 'garden': { const patch = [{ n: 'You', k: kind, st: 4, me: true }, ...SHARE.map((a) => ({ n: a.name, k: a.kind, st: 2 }))];
     return `<div class="col">
     ${journey(4)}
-    <div class="muted small">${EVENT} garden</div>
+    <div class="muted small">${EV} garden</div>
     <h2>Your ${F} patch joined the march garden</h2>
     <p>You took a ${F} seed home from the march, cared for it, and got 3 people who weren’t there growing one too.</p>
     <div class="small" style="margin-bottom:-8px">Your patch</div>
@@ -268,6 +295,9 @@ function view(s) {
 const app = makeApp(document.getElementById('app'), START, view, {
   go: (a, screen) => a.set(screen === 'coach' ? { screen, chatStep: 0, draft: null, chat: [{ who: 'marion', text: 'What do you want people to do after the march? It can be rough. I’ll help turn it into something people can finish in a few minutes.' }] } : { screen }),
   flowerPick: (a, f) => a.set({ flower: f }),
+  osend: (a) => { const el = document.getElementById('oc-in'); if (el && el.value.trim()) orgSay(a, el.value.trim()); },
+  ochip: (a, i) => orgSay(a, orgChips(a.state)[+i]),
+  oback: (a) => a.set({ ostep: 3, oc: [...a.state.oc, { who: 'marion', text: 'Sure. Change the activities below, then tap Looks good.' }] }),
   startAdd: (a) => a.set({ adding: true }), cancelAdd: (a) => a.set({ adding: false }),
   addTyped: (a) => { const t = document.getElementById('ci-title').value; if (!t.trim()) return document.getElementById('ci-title').focus();
     const c = makeCustom(a.state, t, document.getElementById('ci-when').value, document.getElementById('ci-group').value);
@@ -308,6 +338,7 @@ function coachReply(a, text) {
     a.set({ chat: [...chat, { who: 'marion', text: `Got it, “${GROUPS[g]}.” I’ll suggest it first to marchers who picked that path. Want to add it?` }], draft: { ...s.draft, group: g }, chatStep: 2 });
   }
 }
+document.getElementById('app').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'oc-in') { e.preventDefault(); if (e.target.value.trim()) orgSay(app, e.target.value.trim()); } });
 document.getElementById('app').addEventListener('input', (e) => { if (e.target.id === 'flower-name') app.state.flower = e.target.value; });
 const mapnav = document.getElementById('mapnav');
 mapnav.onclick = () => { const s = app.state; s.screen === 'map' ? app.set({ screen: s.mapBack }) : app.set({ screen: 'map', mapBack: s.screen, pinSel: -1, mapFresh: null, mapTab: s.mode === 'org' || ['setup', 'sign', 'coach', 'dash', 'scan', 'pick'].includes(s.screen) ? 'day' : 'after' }); };
