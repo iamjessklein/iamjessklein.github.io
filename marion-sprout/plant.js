@@ -42,6 +42,7 @@ function makeApp(root, initial, view, handlers) {
   function draw() {
     root.innerHTML = view(app.state); root.scrollTop = root.querySelector('[data-scroll-end]') ? root.scrollHeight : 0;
     if (window.mountRealMaps) mountRealMaps(root);
+    if (app.onDraw) app.onDraw(app.state);
     const on = root.querySelector('.carousel .slot.on');
     if (on) { const c = on.parentElement; c.scrollLeft = on.offsetLeft - c.offsetLeft - (c.clientWidth - on.offsetWidth) / 2; }
   }

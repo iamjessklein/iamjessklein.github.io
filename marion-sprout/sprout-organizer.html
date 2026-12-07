@@ -28,7 +28,7 @@
   <button data-mode="org">Organizer view</button><button data-mode="att">Marcher view</button>
 </div>
 <div class="phone">
-  <div class="bar"><div class="logo">Marion</div><div class="tag">lo-fi prototype</div></div>
+  <div class="bar"><div class="logo">Marion</div><button class="mapnav" id="mapnav" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 6 l6 -2 l6 2 l6 -2 v14 l-6 2 l-6 -2 l-6 2 Z M9 4 v14 M15 6 v14"/></svg>Map</button><div class="tag">lo-fi prototype</div></div>
   <main id="app"></main>
 </div>
 <div class="controls"><a href="./">All prototypes</a><button data-reset>Start over</button></div>
@@ -309,6 +309,9 @@ function coachReply(a, text) {
   }
 }
 document.getElementById('app').addEventListener('input', (e) => { if (e.target.id === 'flower-name') app.state.flower = e.target.value; });
+const mapnav = document.getElementById('mapnav');
+mapnav.onclick = () => { const s = app.state; s.screen === 'map' ? app.set({ screen: s.mapBack }) : app.set({ screen: 'map', mapBack: s.screen, pinSel: -1, mapFresh: null, mapTab: s.mode === 'org' || ['setup', 'sign', 'coach', 'dash', 'scan', 'pick'].includes(s.screen) ? 'day' : 'after' }); };
+app.onDraw = (s) => { mapnav.classList.toggle('on', s.screen === 'map'); mapnav.setAttribute('aria-pressed', s.screen === 'map'); };
 function setMode(m) {
   const org = m.startsWith('org');
   app.set({ mode: org ? 'org' : 'att', screen: m === 'org-dash' ? 'dash' : org ? 'setup' : 'scan' });

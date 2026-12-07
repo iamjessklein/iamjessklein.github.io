@@ -11,7 +11,7 @@
 </head>
 <body>
 <div class="phone">
-  <div class="bar"><div class="logo">Marion</div><div class="tag">lo-fi prototype</div></div>
+  <div class="bar"><div class="logo">Marion</div><button class="mapnav" id="mapnav" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 6 l6 -2 l6 2 l6 -2 v14 l-6 2 l-6 -2 l-6 2 Z M9 4 v14 M15 6 v14"/></svg>Map</button><div class="tag">lo-fi prototype</div></div>
   <main id="app"></main>
 </div>
 <div class="controls"><a href="./">All prototypes</a><button data-reset>Start over</button></div>
@@ -167,6 +167,10 @@ const app = makeApp(document.getElementById('app'), START, view, {
   shareBack: (a) => a.set({ screen: a.state.shareBack }),
   restart: (a) => a.set(START)
 });
+const mapnav = document.getElementById('mapnav');
+mapnav.onclick = () => { const s = app.state; s.screen === 'map' ? app.set({ screen: s.mapBack }) : app.set({ screen: 'map', mapBack: s.screen, pinSel: -1, mapFresh: null }); };
+app.onDraw = (s) => { mapnav.classList.toggle('on', s.screen === 'map'); mapnav.setAttribute('aria-pressed', s.screen === 'map'); };
+app.onDraw(app.state);
 document.querySelector('[data-reset]').onclick = () => app.set(START);
 </script>
 </body>
