@@ -107,3 +107,5 @@ p { margin: 0; font-size: 19px; line-height: 1.35; }
 .lm.below span { transform: translate(-50%, 60%); }
 .mapnav { display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 18px; color: #222; background: #fbfbf8; border: 2px solid #222; border-radius: 999px; padding: 4px 14px; min-height: 40px; cursor: pointer; margin-left: auto; margin-right: 10px; }
 .mapnav.on { background: #222; color: #fbfbf8; }
+.iconbtn.chipon { background: #222; color: #fbfbf8; }
+.opt.door { padding: 16px; border-width: 2.5px; }

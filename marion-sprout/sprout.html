@@ -29,10 +29,24 @@ const QS = [
   { t: 'Your ideal Saturday for the neighborhood:', o: [['Hosting a stoop hangout', 'sun'], ['Running a meeting that ends on time', 'oak'], ['Pitching in at a park cleanup', 'clover']] }
 ];
 // Step 2: caring for your seed = your own small actions
+const CATS = {
+  show: { label: 'Show up', blurb: 'Meetings, cleanups, hearings', kind: 'oak' },
+  word: { label: 'Spread the word', blurb: 'Flyers, group chats, posts', kind: 'sun' },
+  voice: { label: 'Speak up', blurb: 'Petitions, letters, public comment', kind: 'oak' },
+  hand: { label: 'Lend a hand', blurb: 'Help a neighbor or an event', kind: 'clover' },
+  together: { label: 'Bring people together', blurb: 'Hangouts, potlucks, intros', kind: 'sun' }
+};
 const CARE = [
-  { id: 'rsvp', title: 'RSVP to Thursday’s school board meeting', meta: '[Date] · [Location]', impact: 'You’re 1 of 42 neighbors going on Thursday.', map: [300, 62, 'flower', 'RSVP’d to the school board meeting at the School'] },
-  { id: 'flyer', title: 'Share the meeting flyer', meta: 'Takes about a minute', impact: 'You helped 3 neighbors hear about this.', map: [128, 150, 'seeds', 'Shared the meeting flyer with 3 neighbors on your block'] },
-  { id: 'petition', title: 'Add your name to the crosswalk petition', meta: '[Petition name]', impact: 'You’re 1 of 318 names. Only 82 to go.', map: [146, 100, 'sprout', 'Added your name to the crosswalk petition for Girard Ave'] }
+  { id: 'rsvp', cat: 'show', title: 'RSVP to Thursday’s school board meeting', meta: '[Date] · [Location]', impact: 'You’re 1 of 42 neighbors going on Thursday.', map: [300, 62, 'flower', 'RSVP’d to the school board meeting at the School'] },
+  { id: 'cleanup', cat: 'show', title: 'Join Saturday’s cleanup in the park', meta: '[Sat, 10am] · gloves provided', impact: 'You’re on the list. 17 neighbors are coming.', map: [218, 236, 'flower', 'Signed up for the Saturday cleanup in the park'] },
+  { id: 'flyer', cat: 'word', title: 'Share the meeting flyer', meta: 'Takes about a minute', impact: 'You helped 3 neighbors hear about this.', map: [128, 150, 'seeds', 'Shared the meeting flyer with 3 neighbors on your block'] },
+  { id: 'chatpost', cat: 'word', title: 'Post the meeting in your building chat', meta: 'We’ll write the message for you', impact: '11 people in your building just saw it.', map: [100, 170, 'seeds', 'Posted the meeting in your building chat'] },
+  { id: 'petition', cat: 'voice', title: 'Add your name to the crosswalk petition', meta: '[Petition name]', impact: 'You’re 1 of 318 names. Only 82 to go.', map: [146, 100, 'sprout', 'Added your name to the crosswalk petition for Girard Ave'] },
+  { id: 'council', cat: 'voice', title: 'Write to your council member about the crosswalk', meta: 'Script ready · about 2 minutes', impact: 'Sent. 40 neighbors have written this month.', map: [40, 180, 'sprout', 'Wrote to your council member about the crosswalk'] },
+  { id: 'groceries', cat: 'hand', title: 'Drop off groceries for a neighbor', meta: 'Through the [mutual aid list]', impact: 'Mrs. R. on your block says thank you.', map: [240, 170, 'flower', 'Dropped off groceries for a neighbor'] },
+  { id: 'chairs', cat: 'hand', title: 'Help set up for Thursday’s meeting', meta: '30 minutes before · at the Rec center', impact: 'The organizers have 4 helpers now, including you.', map: [130, 230, 'flower', 'Helped set up chairs at the Rec center'] },
+  { id: 'potluck', cat: 'together', title: 'Bring a dish to the block potluck', meta: '[Sun, 5pm] · [Address]', impact: 'You met 4 neighbors you’d only ever nodded at.', map: [160, 60, 'tree', 'Went to the block potluck and met 4 neighbors'] },
+  { id: 'stoop', cat: 'together', title: 'Host a stoop hangout on your block', meta: 'We’ll make the invite', impact: '6 neighbors said they’re coming.', map: [128, 132, 'tree', 'Hosted a stoop hangout on your block'] }
 ];
 // Step 3: sharing seeds = getting others to start
 const SHARE = [
@@ -68,9 +82,25 @@ function view(s) {
   if (s.screen === 'welcome') return `<div class="col">
     <h1 style="font-size:32px">Grow something with your neighbors.</h1>
     ${howItWorks('It’s from your neighborhood. It’s yours to look after.')}
-    <p>First, a quick one: what kind of neighbor are you? It picks your seed.</p>
-    <button class="btn" data-do="quiz">Take the 3-question quiz</button>
-    <button class="btn ghost" data-do="skip">Skip, just give me a seed</button></div>`;
+    <div style="font-size:22px;margin-top:4px">How do you want to start?</div>
+    <button class="opt door" data-do="browse"><span style="font-size:21px">I know what I want to do<span class="meta">Go straight to an action. Your seed comes with it.</span></span></button>
+    <button class="opt door" data-do="quiz"><span style="font-size:21px">I’m just looking around<span class="meta">Take a 3-question quiz and we’ll suggest where to start.</span></span></button></div>`;
+  if (s.screen === 'browse') { const cat = s.cat || 'show'; return `<div class="col">
+    <h2>What do you want to do?</h2>
+    <p class="small muted" style="margin-top:-8px">Pick a kind of action, then one thing to do. You’ll get a seed with it.</p>
+    <div style="display:flex;flex-wrap:wrap;gap:8px">${Object.entries(CATS).map(([id, c]) => `<button class="iconbtn ${id === cat ? 'chipon' : ''}" data-do="cat" data-arg="${id}" aria-pressed="${id === cat}">${c.label}</button>`).join('')}</div>
+    <p class="small" style="color:#444">${CATS[cat].blurb} in Fishtown this week</p>
+    ${CARE.filter((a) => a.cat === cat).map((a) => `<button class="opt" data-do="pickAction" data-arg="${a.id}">${plus}<span>${a.title}<span class="meta">${a.meta}</span></span></button>`).join('')}
+    <button class="btn ghost" data-do="quiz">Not sure? Take the quiz instead</button>
+    <button class="btn ghost" data-do="restart">Back</button></div>`; }
+  if (s.screen === 'picked') { const a = CARE.find((x) => x.id === s.pick), c = CATS[a.cat]; return `<div class="col center pop">
+    ${journey(0)}
+    <div class="muted">You picked</div>
+    <div class="sk" style="width:100%;font-size:21px">${a.title}<div class="small muted">${a.meta}</div></div>
+    ${pb(0, s.kind, 170, 187, { fresh: true })}
+    <p>Here’s a <b>${k.name}</b> seed from Fishtown to go with it. Doing this is the first way you’ll care for it.</p>
+    <button class="btn" data-do="doPicked">Plant my seed and do this</button>
+    <button class="btn ghost" data-do="browse">Pick something else</button></div>`; }
   if (s.screen === 'quiz') { const q = QS[s.q]; return `<div class="col">
     <div class="qdots">${QS.map((_, i) => `<span class="${i <= s.q ? 'on' : ''}"></span>`).join('')}<span class="muted small" style="border:0;width:auto;margin-left:auto">${s.q + 1} of 3</span></div>
     <h2>${q.t}</h2>
@@ -83,7 +113,7 @@ function view(s) {
     <div class="sk" style="width:100%;font-size:20px">Here’s your <b>${k.name}</b> seed. It’s from <u>Fishtown</u>, like you. Take care of it and it’ll grow.</div>
     <button class="btn" data-do="plant">Plant my seed</button></div>`;
   if (s.screen === 'home') {
-    const care = CARE.filter((a) => !s.cared[a.id]), share = SHARE.filter((a) => !s.given[a.id]);
+    const care = CARE.filter((a) => !s.cared[a.id]).sort((a, b) => (CATS[b.cat].kind === s.kind) - (CATS[a.cat].kind === s.kind)).slice(0, 3), share = SHARE.filter((a) => !s.given[a.id]);
     let line, list = '', extra = '';
     if (s.resting) line = 'Resting. Neighborhoods have slow seasons too. Nothing is lost, and it’ll be right here.';
     else if (d.step === 1) { const left = 3 - d.careN; line = d.careN === 0 ? 'Your seed needs care. Do one small thing below and watch what happens.' : `${left} more small thing${left > 1 ? 's' : ''} and it blooms.`;
@@ -147,7 +177,10 @@ function view(s) {
 
 const app = makeApp(document.getElementById('app'), START, view, {
   quiz: (a) => a.set({ screen: 'quiz', q: 0, tally: { sun: 0, oak: 0, clover: 0 } }),
-  skip: (a) => a.set({ screen: 'result', kind: 'sun' }),
+  browse: (a) => a.set({ screen: 'browse' }),
+  cat: (a, c) => a.set({ cat: c }),
+  pickAction: (a, id) => a.set({ screen: 'picked', pick: id, kind: CATS[CARE.find((x) => x.id === id).cat].kind }),
+  doPicked: (a) => a.set({ screen: 'done', cared: { [a.state.pick]: true }, given: {}, planted: false, resting: false, last: a.state.pick }),
   answer: (a, kind) => { const s = a.state, tally = { ...s.tally, [kind]: s.tally[kind] + 1 };
     s.q >= 2 ? a.set({ screen: 'result', tally, kind: pickKind(tally) }) : a.set({ q: s.q + 1, tally }); },
   plant: (a) => a.set({ screen: 'home', cared: {}, given: {}, planted: false, resting: false }),
