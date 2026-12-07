@@ -41,6 +41,7 @@ function makeApp(root, initial, view, handlers) {
   app.set = (patch) => { app.state = { ...app.state, ...patch }; draw(); };
   function draw() {
     root.innerHTML = view(app.state); root.scrollTop = root.querySelector('[data-scroll-end]') ? root.scrollHeight : 0;
+    if (window.mountRealMaps) mountRealMaps(root);
     const on = root.querySelector('.carousel .slot.on');
     if (on) { const c = on.parentElement; c.scrollLeft = on.offsetLeft - c.offsetLeft - (c.clientWidth - on.offsetWidth) / 2; }
   }
@@ -89,15 +90,17 @@ function mapBase(kind) {
   return `<svg viewBox="0 0 350 360" width="100%" height="100%" aria-hidden="true" style="display:block" font-family="Patrick Hand, cursive"><g filter="url(#rough)">${beds.join('')}${park}${river}</g>${streets}${places}${route}</svg>`;
 }
 // pins: [{x, y, type, mine, text, fresh}]
-function mapView({ kind = 'hood', pins = [], selected = -1, tabs = '', caption = '' }) {
+function mapView({ kind = 'hood', pins = [], selected = -1, tabs = '', caption = '', real = false }) {
   const sel = pins[selected];
   const legend = Object.entries(GLYPH).map(([k, g]) => `<span style="display:inline-flex;align-items:center;gap:2px">${glyph(k, false)}${g.label}</span>`).join('');
   return `${tabs}
+  <div class="tabs" role="group" aria-label="Map style" style="border-width:1.5px;margin-top:-6px"><button class="${real ? 'on' : ''}" data-do="mapStyle" data-arg="real" style="font-size:15px;min-height:36px">Real streets</button><button class="${real ? '' : 'on'}" data-do="mapStyle" data-arg="sketch" style="font-size:15px;min-height:36px">Garden sketch</button></div>
+  ${real ? realMap({ pins, route: kind === 'march' }) + `<div class="sk" style="font-size:18px;min-height:52px">${caption || 'Tap a plant to see what happened there.'}</div>` : `
   <div class="sk" style="position:relative;padding:0;overflow:hidden;aspect-ratio:350/360;background:#fbfbf8">
     ${mapBase(kind)}
     ${pins.map((p, i) => `<button class="pin ${p.fresh ? 'pop' : ''} ${i === selected ? 'sel' : ''}" data-do="pin" data-arg="${i}" aria-label="${p.mine ? 'You: ' : ''}${p.text}" style="left:${(p.x / 350 * 100).toFixed(1)}%;top:${(p.y / 360 * 100).toFixed(1)}%">${glyph(p.type, p.mine)}${p.mine ? '<span class="you">you</span>' : ''}</button>`).join('')}
   </div>
-  <div class="sk" style="font-size:18px;min-height:52px">${sel ? `${sel.mine ? '<b>You</b> · ' : ''}${sel.text}` : (caption || 'Tap a plant to see what happened there.')}</div>
+  <div class="sk" style="font-size:18px;min-height:52px">${sel ? `${sel.mine ? '<b>You</b> · ' : ''}${sel.text}` : (caption || 'Tap a plant to see what happened there.')}</div>`}
   <div class="small muted" style="display:flex;flex-wrap:wrap;gap:4px 12px">${legend}</div>`;
 }
 
@@ -154,4 +157,50 @@ function shareView(ctx, s) {
     <div class="targets">${SHARE_TARGETS.map((t) => `<button class="btn ghost" data-do="shareTo" data-arg="${t}" style="font-size:17px;min-height:44px;padding:6px 8px">${t}</button>`).join('')}</div>
     ${s.sharedTo ? `<div class="sk pop" style="font-size:18px">Shared to ${s.sharedTo} <span class="muted small">(prototype)</span>${link ? '. 2 people already grabbed a seed from your link.' : '.'}</div>` : ''}
     <button class="btn ghost" data-do="shareBack">Back</button></div>`;
+}
+
+// ---------- Real-streets map (Leaflet + OpenStreetMap), same plant pins ----------
+// Coordinates are approximate, for prototyping only.
+const LANDMARKS = {
+  Library: { ll: [39.9706, -75.1284], name: 'Library', below: true },
+  School: { ll: [39.9718, -75.1273], name: 'Adaire School' },
+  Cafe: { ll: [39.9712, -75.1334], name: '[Cafe]', below: true },
+  'Rec center': { ll: [39.9711, -75.1296], name: 'Rec Center' },
+  park: { ll: [39.9733, -75.1316], name: 'Palmer Park' },
+  river: { ll: [39.9664, -75.1283], name: 'Penn Treaty Park' }
+};
+const MARCH_ROUTE = [[39.9664, -75.1283], [39.9672, -75.1302], [39.9679, -75.1323], [39.9686, -75.1345], [39.9697, -75.1336], [39.9708, -75.1325], [39.9718, -75.1313], [39.9726, -75.1305], [39.9733, -75.1316]];
+function routePoint(t) { // t in 0..1 along the march route
+  const segs = MARCH_ROUTE.length - 1, f = Math.min(t, 0.9999) * segs, i = Math.floor(f), u = f - i;
+  const [a1, b1] = MARCH_ROUTE[i], [a2, b2] = MARCH_ROUTE[i + 1];
+  return [a1 + (a2 - a1) * u, b1 + (b2 - b1) * u];
+}
+function pinLatLng(p, i) {
+  const key = Object.keys(LANDMARKS).find((k) => new RegExp('\\b' + k + '\\b', 'i').test(p.text));
+  const j = ((i * 37) % 11 - 5) * 0.00012, k = ((i * 53) % 9 - 4) * 0.00012;
+  if (key) { const [a, b] = LANDMARKS[key].ll; return [a + j, b + k]; }
+  // otherwise project the sketch coordinates onto the neighborhood
+  return [39.9757 - (p.y / 360) * 0.0098, -75.1398 + (p.x / 350) * 0.0140];
+}
+function realMap(cfg) {
+  return `<div class="realmap sk" data-cfg="${encodeURIComponent(JSON.stringify(cfg))}"><div class="maperr small muted">Loading the neighborhood map… (needs an internet connection)</div></div>`;
+}
+function mountRealMaps(root) {
+  if (!window.L) return;
+  root.querySelectorAll('.realmap').forEach((el) => {
+    const cfg = JSON.parse(decodeURIComponent(el.dataset.cfg)); el.innerHTML = '';
+    const map = L.map(el, { scrollWheelZoom: false, attributionControl: true, zoomSnap: 0.25 });
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>', className: 'lofi-tiles' }).addTo(map);
+    const pts = [];
+    Object.values(LANDMARKS).forEach((l) => L.marker(l.ll, { interactive: false, zIndexOffset: -1000, icon: L.divIcon({ className: 'lm' + (l.below ? ' below' : ''), html: `<span>${l.name}</span>`, iconSize: null }) }).addTo(map));
+    if (cfg.route) { L.polyline(MARCH_ROUTE, { color: '#222', weight: 4, dashArray: '2 9', lineCap: 'round' }).addTo(map); MARCH_ROUTE.forEach((ll) => pts.push(ll));
+      L.marker(MARCH_ROUTE[0], { interactive: false, icon: L.divIcon({ className: 'lm', html: '<span>Start</span>', iconSize: null, iconAnchor: [20, -6] }) }).addTo(map);
+      L.marker(MARCH_ROUTE[MARCH_ROUTE.length - 1], { interactive: false, icon: L.divIcon({ className: 'lm', html: '<span>Rally point</span>', iconSize: null, iconAnchor: [30, 24] }) }).addTo(map); }
+    cfg.pins.forEach((p, i) => {
+      const ll = p.ll || pinLatLng(p, i); pts.push(ll);
+      L.marker(ll, { title: p.text, icon: L.divIcon({ className: 'leafpin' + (p.fresh ? ' pop' : ''), html: glyph(p.type, p.mine) + (p.mine ? '<span class="you">you</span>' : ''), iconSize: [40, 40], iconAnchor: [20, 26] }) })
+        .addTo(map).bindPopup(`<div style="font-family:'Patrick Hand',cursive;font-size:16px">${p.mine ? '<b>You</b> · ' : ''}${p.text}</div>`);
+    });
+    if (pts.length) map.fitBounds(pts, { padding: [24, 24], maxZoom: 17 }); else map.setView([39.9705, -75.1310], 16);
+  });
 }

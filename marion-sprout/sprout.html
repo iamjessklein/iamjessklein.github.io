@@ -6,6 +6,7 @@
 <title>Sprout v1: neighbor flow (lo-fi prototype)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/leaflet.css">
 <link rel="stylesheet" href="lofi.css">
 </head>
 <body>
@@ -14,6 +15,7 @@
   <main id="app"></main>
 </div>
 <div class="controls"><a href="./">All prototypes</a><button data-reset>Start over</button></div>
+<script src="vendor/leaflet.js"></script>
 <script src="plant.js"></script>
 <script>
 const KINDS = {
@@ -124,8 +126,8 @@ function view(s) {
     const caption = s.mapFilter === 'me' ? (mine.length ? `You’ve planted ${mine.length} thing${mine.length > 1 ? 's' : ''} around Fishtown.` : 'Nothing planted yet. Your first small action shows up here.') : `This week: ${OTHERS.length + mine.length} things planted across Fishtown. Tap one.`;
     return `<div class="col">
     <h2>Fishtown garden map</h2>
-    <p class="small muted">Every block is a garden bed. Every small action plants something where it happened. Little trees are seeds people passed on.</p>
-    ${mapView({ pins, selected: s.pinSel, tabs, caption })}
+    <p class="small muted">Every small action plants something where it happened in Fishtown. Little trees are seeds people passed on. Tap a plant to see what happened.</p>
+    ${mapView({ pins, selected: s.pinSel, tabs, caption, real: s.mapStyle !== 'sketch' })}
     <button class="btn ghost" data-do="back">Back</button></div>`; }
   // garden
   const patch = [{ n: 'You', kind: s.kind, st: 4, me: true }, ...SHARE.map((a) => ({ n: a.name, kind: a.kind, st: 2 }))];
@@ -161,6 +163,7 @@ const app = makeApp(document.getElementById('app'), START, view, {
   shareCard: (a, i) => a.set({ shareSel: +i, sharedTo: null }),
   shareLink: (a) => a.set({ shareLink: a.state.shareLink === false }),
   shareTo: (a, t) => a.set({ sharedTo: t }),
+  mapStyle: (a, v) => a.set({ mapStyle: v, pinSel: -1 }),
   shareBack: (a) => a.set({ screen: a.state.shareBack }),
   restart: (a) => a.set(START)
 });

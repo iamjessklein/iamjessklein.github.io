@@ -6,6 +6,7 @@
 <title>Sprout v2: after the protest (lo-fi prototype)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/leaflet.css">
 <link rel="stylesheet" href="lofi.css">
 <style>
 .stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
@@ -31,6 +32,7 @@
   <main id="app"></main>
 </div>
 <div class="controls"><a href="./">All prototypes</a><button data-reset>Start over</button></div>
+<script src="vendor/leaflet.js"></script>
 <script src="plant.js"></script>
 <script>
 const EVENT = 'Fix Our Schools March';
@@ -74,7 +76,7 @@ const CARE_STAGE = [0, 1, 2, 4];
 const HEADS = { 1: 'It sprouted!', 2: 'Look, a seedling.', 4: 'It bloomed!' };
 const BED = [['Dev','rare',4],['Kim','rare',2],['Lee','rare',4],['Priya','rare',1],['Tom','rare',2],['Bea','rare',3],['Ola','rare',4],['Kai','rare',3]];
 const ROUTE = [[30,58,24],[62,62,41],[92,74,57],[112,96,36],[132,120,63],[152,140,48],[176,150,88],[204,154,52],[232,156,71],[258,148,45],[280,130,66],[300,112,93]]
-  .map(([x, y, n]) => ({ x, y, type: 'seeds', mine: false, text: `${n} marchers scanned the sign here and got a seed` }));
+  .map(([x, y, n], i, arr) => ({ x, y, ll: routePoint(i / (arr.length - 1)), type: 'seeds', mine: false, text: `${n} marchers scanned the sign here and got a seed` }));
 const AFTER = [
   [30, 50, 'flower', '38 marchers RSVP’d to the follow-up meeting at the Library'], [64, 70, 'flower', 'Kim and Dev RSVP’d to the follow-up meeting'],
   [200, 120, 'flower', 'Rosa hosted 6 Fishtown marchers at the Cafe'], [238, 136, 'tree', 'Lee passed seeds to 3 coworkers who weren’t at the march'],
@@ -250,15 +252,15 @@ function view(s) {
     const org = s.mode === 'org';
     const tab = org && s.mapTab === 'me' ? 'after' : s.mapTab;
     const mine = org ? [] : [...allOffers(s).filter((o) => s.cared[o.id]), ...SHARE.filter((a) => s.given[a.id])].map((a) => { const [x, y, type, text] = a.map; return { x, y, type, text, mine: true, fresh: a.id === s.mapFresh }; });
-    const youWere = org ? [] : [{ x: 176, y: 150, type: 'seeds', mine: true, text: 'You scanned the sign here and got your seed' }];
+    const youWere = org ? [] : [{ x: 176, y: 150, ll: routePoint(0.55), type: 'seeds', mine: true, text: 'You scanned the sign here and got your seed' }];
     const pins = tab === 'day' ? [...ROUTE, ...youWere] : tab === 'me' ? [...youWere, ...mine] : [...AFTER, ...mine];
     const t = (id, label) => `<button class="${tab === id ? 'on' : ''}" data-do="mapt" data-arg="${id}">${label}</button>`;
     const tabs = `<div class="tabs" role="group" aria-label="Show">${t('day', 'March day')}${t('after', 'Week after')}${org ? '' : t('me', 'Just me')}</div>`;
     const caption = tab === 'day' ? 'The dotted line is the march route. Each pile of seeds is where people scanned the sign.' : tab === 'me' ? 'Your seed came from the march. Everything after that is what you grew, and who you passed seeds to.' : 'Where the march’s seeds went next. Little trees are seeds passed on to people who weren’t there.';
     return `<div class="col">
     <h2>March garden map</h2>
-    <p class="small muted">Blocks are garden beds. The march planted seeds along the route, and they’re coming up all over the neighborhood.</p>
-    ${mapView({ kind: 'march', pins, selected: s.pinSel, tabs, caption })}
+    <p class="small muted">The march planted seeds along the route. Now they’re coming up all over the neighborhood. Tap a plant to see what happened.</p>
+    ${mapView({ kind: 'march', pins, selected: s.pinSel, tabs, caption, real: s.mapStyle !== 'sketch' })}
     <button class="btn ghost" data-do="back">Back</button></div>`; }
   }
 }
@@ -289,6 +291,7 @@ const app = makeApp(document.getElementById('app'), START, view, {
   shareCard: (a, i) => a.set({ shareSel: +i, sharedTo: null }),
   shareLink: (a) => a.set({ shareLink: a.state.shareLink === false }),
   shareTo: (a, t) => a.set({ sharedTo: t }),
+  mapStyle: (a, v) => a.set({ mapStyle: v, pinSel: -1 }),
   shareBack: (a) => a.set({ screen: a.state.shareBack }),
   nudge: (a) => a.set({ nudged: true }), hi: (a) => a.set({ waved: true })
 });
