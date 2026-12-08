@@ -11,11 +11,11 @@
 body { margin: 0; background: #6f9ff0; font-family: 'Nunito', system-ui, sans-serif; color: #2b2a26; padding: 28px 16px 48px; }
 a { color: #1d3f8a; }
 .px { font-family: 'Pixelify Sans', monospace; }
-.intro { max-width: 1240px; margin: 0 auto 22px; color: #fff; }
+.intro { max-width: 1700px; margin: 0 auto 22px; color: #fff; }
 .intro h1 { font-family: 'Pixelify Sans', monospace; font-weight: 600; font-size: 40px; margin: 0 0 6px; }
 .intro p { margin: 0; font-size: 17px; max-width: 760px; line-height: 1.45; }
 .intro a { color: #fff; }
-.row3 { display: flex; flex-wrap: wrap; gap: 28px; justify-content: center; max-width: 1300px; margin: 0 auto; }
+.row3 { display: flex; flex-wrap: wrap; gap: 28px; justify-content: center; max-width: 1760px; margin: 0 auto; }
 .ex { width: 390px; display: flex; flex-direction: column; gap: 10px; }
 .ex h2 { font-family: 'Pixelify Sans', monospace; font-weight: 600; color: #fff; margin: 0; font-size: 24px; }
 .ex .why { color: #eef3ff; font-size: 15px; line-height: 1.4; margin: 0; min-height: 63px; }
@@ -83,6 +83,7 @@ a { color: #1d3f8a; }
   <section class="ex"><h2>A · Plant card first</h2><p class="why">The plant sits at the top like a Tamagotchi, so caring for it is the first thing you see. Actions and badges are below.</p><div class="phone"><div class="screen" id="A"></div></div></section>
   <section class="ex"><h2>B · Person first</h2><p class="why">This reads like a social profile: who you are and what you’ve done. The plant is a compact sidekick, and badges sit on a shelf.</p><div class="phone"><div class="screen" id="B"></div></div></section>
   <section class="ex"><h2>C · Garden scene</h2><p class="why">Game-style. The plant lives in a little world with a level, hearts and your name on top. Everything else is in a tabbed sheet below.</p><div class="phone"><div class="screen" id="C"></div></div></section>
+  <section class="ex"><h2>C · Empty state</h2><p class="why">A brand-new user with no actions yet. The seed is waiting, and a short quiz in the sheet helps them find their first action. Try it: finishing the quiz and picking an action sprouts the seed.</p><div class="phone"><div class="screen" id="D"></div></div></section>
 </div>
 <script src="pixel.js"></script>
 <script>
@@ -202,7 +203,75 @@ function viewC(s) { return `
       : `<div class="about"><p class="next" style="font-size:15px">What Marion has picked up about you, and how it shapes what we suggest. You can change any of it.</p>${tags(true)}<button class="pill" style="flex:none;font-size:15px">Edit what Marion knows</button></div>`}
   </div>`; }
 
-const VIEWS = { A: viewA, B: viewB, C: viewC };
+const QUIZ = [
+  { q: 'How do you like to help?', o: [['Quietly, from home', 'introvert'], ['Face to face with people', 'people person'], ['Making or fixing things', 'maker']] },
+  { q: 'What’s on your plate these days?', o: [['Kids and school stuff', 'parent'], ['Classes and homework', 'student'], ['Work and errands', 'busy schedule']] },
+  { q: 'What do you care about most right now?', o: [['Our schools', 'schools'], ['Safer streets', 'streets'], ['Parks and green space', 'parks']] }
+];
+const SUGGEST = [
+  ['introvert', 'Write to your council member about the crosswalk', 'From home · about 2 minutes'],
+  ['maker', 'Help fix things at the library repair café', '[Sat] · bring your tools if you like'],
+  ['parent', 'RSVP to the PTA meeting at Adaire', '[Thu, 6pm] · childcare provided'],
+  ['student', 'Sign up to speak at the student budget hearing', 'Script help included'],
+  ['schools', 'Share the school board meeting with 3 parents', 'Takes a minute'],
+  ['streets', 'Sign the Girard Ave crosswalk petition', '318 neighbors so far'],
+  ['parks', 'Join Saturday’s Palmer Park cleanup', '[Sat, 10am] · gloves provided'],
+  ['people person', 'Host a stoop hangout on your block', 'We’ll make the invite'],
+  ['busy schedule', 'Add your name to the library hours petition', '30 seconds']
+];
+S.D = { phase: 'empty', q: 0, picks: [], tab: 'actions', started: null };
+function suggestionsFor(picks) { const out = SUGGEST.filter(([t]) => picks.includes(t)); return out.slice(0, 3); }
+function viewD(s) {
+  const started = s.started, stage = started ? 1 : 0, heartsN = started ? 1 : 0;
+  const tag = (t) => `<span class="chip t-${['parent', 'introvert', 'maker', 'student'].includes(t) ? t : 'student'}" style="${['parent', 'introvert', 'maker', 'student'].includes(t) ? '' : 'background:#f3eed8;border-color:#e2dcc0;color:#5b5747'}">${t}</span>`;
+  let body = '';
+  if (s.phase === 'quiz') { const q = QUIZ[s.q];
+    body = `<div class="card" style="padding:16px;display:flex;flex-direction:column;gap:10px">
+      <div style="display:flex;justify-content:space-between;align-items:center"><span class="px" style="font-size:15px;color:#8a8470">Question ${s.q + 1} of 3</span><div class="steps" style="width:90px">${[0, 1, 2].map((i) => `<span class="${i <= s.q ? 'on' : ''}"></span>`).join('')}</div></div>
+      <h3 class="sec" style="font-size:22px">${q.q}</h3>
+      ${q.o.map(([t, tg]) => `<button class="act" data-d="pick" data-arg="${tg}" style="cursor:pointer;text-align:left;font:inherit;font-size:16px;font-weight:700">${t}</button>`).join('')}
+    </div>`; }
+  else if (s.phase === 'result') { const sug = suggestionsFor(s.picks);
+    body = `<div class="card" style="padding:16px;display:flex;flex-direction:column;gap:10px">
+      <span class="px" style="font-size:15px;color:#8a8470">Here’s what we learned</span>
+      <div style="display:flex;flex-wrap:wrap;gap:8px">${s.picks.map(tag).join('')}</div>
+      <h3 class="sec" style="font-size:22px;margin-top:4px">Good first actions for you</h3>
+      ${sug.map(([t, title, meta], i) => `<button class="act" data-d="start" data-arg="${i}" style="cursor:pointer;text-align:left;font:inherit"><b>${title}</b><span class="next">${meta}</span><span class="px" style="font-size:15px;color:#3f7fd6">Start this one → waters your seed</span></button>`).join('')}
+      <button class="pill" data-d="retake" style="flex:none;font-size:15px">Retake the quiz</button>
+    </div>`; }
+  else if (started) {
+    body = `<div class="toast" style="animation:none">Your seed sprouted! Finish the action to fill another heart.</div>
+      <div class="tabs" role="tablist">${[['actions', 'Actions'], ['badges', 'Badges'], ['about', 'About me']].map(([k, l]) => `<button role="tab" aria-selected="${s.tab === k}" class="${s.tab === k ? 'on' : ''}" data-d="tab" data-arg="${k}">${l}</button>`).join('')}</div>
+      ${s.tab === 'actions' ? `<h3 class="sec">Doing now</h3><div class="act"><b>${started[1]}</b><div class="steps"><span class="on"></span><span></span></div><div class="next">Step 1 of 2 · ${started[2]}</div></div>`
+        : s.tab === 'badges' ? `<div class="badges">${BADGES.map(([a, n, d]) => `<button class="badge locked" data-badge="${n}|${d}|0"><span class="disc">${badgeArt(a, 5)}</span>${n}</button>`).join('')}</div><p class="next">Finish your action to earn <b>First Sprout</b>.</p>` : `<div class="about">${s.picks.length ? `<div style="display:flex;flex-wrap:wrap;gap:8px">${s.picks.map(tag).join('')}</div>` : ''}<p class="next">From your quiz. You can change these anytime.</p></div>`}`; }
+  else {
+    body = `<div class="card" style="padding:18px 16px;display:flex;flex-direction:column;gap:10px;text-align:center;align-items:center">
+        <div style="display:flex;gap:6px">${badgeArt('star', 4)}${badgeArt('sprout', 4)}${badgeArt('heart', 4)}</div>
+        <h3 class="sec" style="font-size:24px">What kind of neighbor are you?</h3>
+        <p class="next" style="font-size:15px;margin:0">3 quick questions. We’ll suggest a first action that fits your life, and that first action waters your seed.</p>
+        <button class="pill p-water" data-d="quiz" style="flex:none;width:100%;min-height:52px;font-size:19px;background:#3f7fd6;color:#fff;border-color:#3f7fd6">Take the quiz · 1 min</button>
+        <button class="pill" data-d="browse" style="flex:none;width:100%;font-size:16px">I already know what I want to do</button>
+      </div>
+      <div class="tabs" role="tablist">${[['actions', 'Actions'], ['badges', 'Badges'], ['about', 'About me']].map(([k, l]) => `<button role="tab" aria-selected="${s.tab === k}" class="${s.tab === k ? 'on' : ''}" data-d="tab" data-arg="${k}">${l}</button>`).join('')}</div>
+      ${s.tab === 'actions' ? `<div style="border:2px dashed #e2dcc0;border-radius:18px;padding:18px;text-align:center" class="next"><div class="px" style="font-size:18px;color:#5b5747;margin-bottom:4px">No actions yet</div>Your first one will show up here, and it waters your seed.</div>`
+        : s.tab === 'badges' ? `<div class="badges">${BADGES.map(([a, n, d], i) => `<button class="badge locked" data-badge="${n}|${d}|0"><span class="disc" style="${i === 0 ? 'opacity:1;filter:none;border-style:dashed' : ''}">${badgeArt(a, 5)}</span>${n}</button>`).join('')}</div><p class="next">Your first action earns <b>First Sprout</b>.</p>`
+        : `<div class="about"><p class="next" style="font-size:15px">Marion doesn’t know you yet. The quiz helps us suggest things that fit you, like quiet ways to help or things to do with kids.</p><div style="display:flex;flex-wrap:wrap;gap:8px">${['?', '?', '?'].map(() => '<span class="chip" style="border-style:dashed;border-color:#d9d2b4;color:#a19c88;background:#fff">? ? ?</span>').join('')}</div></div>`}`; }
+  return `
+  <div class="scene">
+    <div class="cloud" style="top:40px;left:0"></div><div class="cloud" style="top:90px;left:0;animation-delay:-14s"></div>
+    <div class="hud" style="top:20px;left:20px;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.15)"><div style="font-size:46px;line-height:.9;font-weight:600">${started ? '01' : '00'}<span style="font-size:16px"> lvl</span></div><div style="font-size:16px">${started ? 'Your sprout' : 'A seed with no name'}</div></div>
+    <div class="hud" style="top:24px;right:18px;background:rgba(255,253,242,.85);padding:6px 8px;border-radius:12px">${hearts(heartsN, 3)}</div>
+    ${started ? '' : `<div class="hud" style="left:50%;transform:translateX(-50%);bottom:196px;background:#fffdf2;padding:8px 12px;border-radius:14px 14px 14px 4px;font-size:15px;white-space:nowrap;box-shadow:0 3px 0 rgba(0,0,0,.12)">Hi! I’m waiting to grow.</div>`}
+    <div style="position:absolute;left:0;right:0;bottom:44px;display:flex;justify-content:center">${pixelPlant(stage, 13)}</div>
+    <div class="hud" style="bottom:40px;left:16px;background:#fffdf2;padding:4px 10px;border-radius:10px;font-size:16px;box-shadow:0 3px 0 rgba(0,0,0,.12)">@${USER}</div>
+  </div>
+  <div class="sheet">
+    <div style="display:flex;gap:8px;${started ? '' : 'opacity:.45;pointer-events:none'}" aria-disabled="${!started}">${Object.entries(CARE).map(([k, [label, cls]]) => `<span class="pill ${cls}" style="--fill:${started && k === 'water' ? 35 : 0}%"><i></i><span>${ICON[k]}</span><span>${label}</span></span>`).join('')}</div>
+    ${started ? '' : '<div class="next" style="text-align:center;margin-top:-6px">Care buttons unlock after your first action</div>'}
+    ${body}
+  </div>`;
+}
+const VIEWS = { A: viewA, B: viewB, C: viewC, D: viewD };
 function draw(id) { document.getElementById(id).innerHTML = VIEWS[id](S[id]); }
 function care(id, k) {
   const s = S[id]; s.fill[k] = Math.min(100, s.fill[k] + 35); s.hearts += 1; s.badge = '';
@@ -213,9 +282,16 @@ function care(id, k) {
   }
   draw(id);
 }
-['A', 'B', 'C'].forEach((id) => {
+['A', 'B', 'C', 'D'].forEach((id) => {
   const el = document.getElementById(id);
   el.addEventListener('click', (e) => {
+    const dd = e.target.closest('[data-d]');
+    if (dd) { const s = S.D, arg = dd.dataset.arg;
+      ({ quiz: () => Object.assign(s, { phase: 'quiz', q: 0, picks: [] }), browse: () => Object.assign(s, { phase: 'result', picks: ['introvert', 'parent', 'streets'] }),
+        pick: () => { s.picks.push(arg); if (s.q < 2) s.q += 1; else s.phase = 'result'; },
+        start: () => Object.assign(s, { phase: 'started', started: suggestionsFor(s.picks)[+arg], tab: 'actions' }),
+        retake: () => Object.assign(s, { phase: 'quiz', q: 0, picks: [] }), tab: () => { s.tab = arg; } })[dd.dataset.d]();
+      return draw('D'); }
     const c = e.target.closest('[data-care]'), t = e.target.closest('[data-tab]'), b = e.target.closest('[data-badge]');
     if (c) care(id, c.dataset.care);
     else if (t) { S[id].tab = t.dataset.tab; S[id].toast = ''; draw(id); }
