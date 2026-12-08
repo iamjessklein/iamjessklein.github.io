@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Marion · Profile explorations</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="vendor/leaflet.css">
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 * { box-sizing: border-box; font-variant-ligatures: none; font-feature-settings: 'liga' 0, 'calt' 0; }
@@ -73,6 +74,18 @@ a { color: #1d3f8a; }
 .about .why2 { font-size: 13.5px; color: #5b5747; margin-top: -2px; }
 .qnav { font: inherit; font-size: 14px; font-weight: 700; color: #5b5747; background: #fff; border: 2px solid #e2dcc0; border-radius: 999px; padding: 4px 12px; min-height: 36px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
 .qnav.close { color: #2b2a26; }
+.pxmap { height: 360px; border-radius: 20px; overflow: hidden; border: 3px solid #efe8c9; background: #eaf2dc; z-index: 0; }
+.pxtiles { filter: saturate(.55) sepia(.18) brightness(1.06) contrast(.92); }
+.pxpin { background: none; border: 0; }
+.pxpin .bub { width: 44px; height: 44px; border-radius: 50%; background: #fffdf2; border: 3px solid var(--c); display: flex; align-items: center; justify-content: center; box-shadow: 0 3px 0 rgba(0,0,0,.18); transition: transform .15s; }
+.pxpin.sel .bub { transform: scale(1.25) translateY(-4px); }
+.pxpin .bub svg { animation: pxbob2 1.4s steps(1) infinite; }
+@keyframes pxbob2 { 50% { transform: translateY(-2px); } }
+.mchips { display: flex; gap: 6px; flex-wrap: wrap; }
+.mchip { font: inherit; font-size: 14px; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px 3px 6px; min-height: 36px; border-radius: 999px; border: 2px solid #e2dcc0; background: #fff; color: #5b5747; cursor: pointer; }
+.mchip.on { background: #2b2a26; color: #fffdf2; border-color: #2b2a26; }
+.mcard { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border-radius: 18px; background: #fff; border: 2px solid #efe8c9; }
+.leaflet-container { font-family: 'Nunito', sans-serif; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>
 </head>
@@ -84,9 +97,10 @@ a { color: #1d3f8a; }
 <div class="row3">
   <section class="ex"><h2>A · Plant card first</h2><p class="why">The plant sits at the top like a Tamagotchi, so caring for it is the first thing you see. Actions and badges are below.</p><div class="phone"><div class="screen" id="A"></div></div></section>
   <section class="ex"><h2>B · Person first</h2><p class="why">This reads like a social profile: who you are and what you’ve done. The plant is a compact sidekick, and badges sit on a shelf.</p><div class="phone"><div class="screen" id="B"></div></div></section>
-  <section class="ex"><h2>C · Garden scene</h2><p class="why">Game-style. The plant lives in a little world with a level, hearts and your name on top. Everything else is in a tabbed sheet below.</p><div class="phone"><div class="screen" id="C"></div></div></section>
+  <section class="ex"><h2>C · Garden scene</h2><p class="why">Game-style. The plant lives in a little world with a level, hearts and your name on top. Actions, a map of your actions, badges and “Me” are tabs in a sheet below.</p><div class="phone"><div class="screen" id="C"></div></div></section>
   <section class="ex"><h2>C · Empty state</h2><p class="why">A brand-new user with no actions yet. The seed is waiting, and a short quiz in the sheet helps them find their first action. Try it: finishing the quiz and picking an action sprouts the seed.</p><div class="phone"><div class="screen" id="D"></div></div></section>
 </div>
+<script src="vendor/leaflet.js"></script>
 <script src="pixel.js"></script>
 <script>
 const USER = 'localtipster';
@@ -199,8 +213,8 @@ function viewC(s) { return `
     ${pills(s)}
     <div class="next" style="text-align:center;margin-top:-6px">Water = finish a step · Sun = show up · Share = pass a seed</div>
     ${s.toast ? `<div class="toast">${s.toast}</div>` : ''}
-    <div class="tabs" role="tablist">${[['actions', 'Actions'], ['badges', 'Badges'], ['about', 'About me']].map(([k, l]) => `<button role="tab" aria-selected="${s.tab === k}" class="${s.tab === k ? 'on' : ''}" data-tab="${k}">${l}</button>`).join('')}</div>
-    ${s.tab === 'actions' ? `<h3 class="sec">Doing now</h3>${doing()}<h3 class="sec">Done</h3><div>${done()}</div>`
+    <div class="tabs" role="tablist">${[['actions', 'Actions'], ['map', 'Map'], ['badges', 'Badges'], ['about', 'Me']].map(([k, l]) => `<button role="tab" aria-selected="${s.tab === k}" class="${s.tab === k ? 'on' : ''}" data-tab="${k}">${l}</button>`).join('')}</div>
+    ${s.tab === 'map' ? mapTab(s) : s.tab === 'actions' ? `<h3 class="sec">Doing now</h3>${doing()}<h3 class="sec">Done</h3><div>${done()}</div>`
       : s.tab === 'badges' ? `${badges()}${s.badge ? `<div class="toast">${s.badge}</div>` : ''}<p class="next">Badges come from actions. Your plant grows from caring for it.</p>`
       : `<div class="about"><p class="next" style="font-size:15px">What Marion has picked up about you, and how it shapes what we suggest. You can change any of it.</p>${tags(true)}<button class="pill" style="flex:none;font-size:15px">Edit what Marion knows</button></div>`}
   </div>`; }
@@ -277,8 +291,61 @@ function viewD(s) {
     ${body}
   </div>`;
 }
+// ---------- Map tab (profile C) ----------
+const MSTAT = { waiting: ['Waiting for you', '#e9c77e', 'Seeds'], doing: ['In progress', '#7cbf4f', 'Sprouts'], done: ['Done', '#f28bb0', 'Flowers'] };
+const MAPACTS = [
+  { ll: [39.9733, -75.1316], st: 'waiting', t: 'Join Saturday’s Palmer Park cleanup', m: '[Sat, 10am] · gloves provided · 17 going' },
+  { ll: [39.9721, -75.1268], st: 'waiting', t: 'RSVP to the PTA meeting at Adaire', m: '[Thu, 6pm] · childcare provided' },
+  { ll: [39.9700, -75.1312], st: 'waiting', t: 'Host a stoop hangout on your block', m: 'We’ll make the invite' },
+  { ll: [39.9665, -75.1284], st: 'waiting', t: 'Help paint the mural at Penn Treaty Park', m: '[Sun] · all ages · supplies provided' },
+  { ll: [39.9703, -75.1288], st: 'waiting', t: 'Sign the library hours petition at the front desk', m: '30 seconds · 212 signatures' },
+  { ll: [39.9687, -75.1344], st: 'doing', t: 'Write to your council member about the Girard Ave crosswalk', m: 'Step 2 of 3 · next: send it', step: 2, of: 3 },
+  { ll: [39.9708, -75.1279], st: 'doing', t: 'Plan a repair café at the library', m: 'Step 1 of 4 · next: book the room', step: 1, of: 4 },
+  { ll: [39.9717, -75.1276], st: 'done', t: 'RSVP’d to the school board meeting', m: 'Done Dec 2 · grew a flower' },
+  { ll: [39.9712, -75.1301], st: 'done', t: 'Shared the PTA flyer with 3 parents', m: 'Done Nov 30 · grew a flower' },
+  { ll: [39.9690, -75.1338], st: 'done', t: 'Signed the crosswalk petition', m: 'Done Nov 28 · grew a flower' },
+  { ll: [39.9711, -75.1296], st: 'done', t: 'Fixed 2 lamps at maker night', m: 'Done Nov 21 · grew a flower' }
+];
+S.C.mfilter = 'all'; S.C.msel = -1;
+function mapTab(s) {
+  const counts = { waiting: 0, doing: 0, done: 0 }; MAPACTS.forEach((a) => counts[a.st]++);
+  return `<div class="mchips" role="group" aria-label="Filter the map">
+      <button class="mchip ${s.mfilter === 'all' ? 'on' : ''}" data-mf="all" style="padding-left:12px">All ${MAPACTS.length}</button>
+      ${Object.entries(MSTAT).map(([k, [label]]) => `<button class="mchip ${s.mfilter === k ? 'on' : ''}" data-mf="${k}">${markerArt(k, 2)}${label} ${counts[k]}</button>`).join('')}
+    </div>
+    <div class="pxmap" id="pxmapC"><div class="next" style="padding:16px">Loading the map… (needs an internet connection)</div></div>
+    <div id="mcardC">${mapCard(s)}</div>
+    <div class="next" style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center">${Object.entries(MSTAT).map(([k, [, , g]]) => `<span style="display:inline-flex;align-items:center;gap:4px">${markerArt(k, 2)} ${g} = ${MSTAT[k][0].toLowerCase()}</span>`).join('')}</div>`;
+}
+function mapCard(s) {
+  const a = MAPACTS[s.msel];
+  if (!a) return `<div class="mcard"><b style="font-size:15px">Tap a plant to see what’s there</b><span class="next">Seeds are actions near you that are waiting. Sprouts are ones you’ve started. Flowers are ones you’ve done.</span></div>`;
+  const [label, color] = MSTAT[a.st];
+  const cta = a.st === 'waiting' ? `<button class="pill p-water" data-mact="start" style="flex:none;min-height:44px;font-size:16px;background:#3f7fd6;color:#fff;border-color:#3f7fd6">Start this · plant a sprout</button>`
+    : a.st === 'doing' ? `<div class="steps">${Array.from({ length: a.of }, (_, i) => `<span class="${i < a.step ? 'on' : ''}"></span>`).join('')}</div><button class="pill" data-mact="step" style="flex:none;min-height:44px;font-size:16px">${a.step + 1 >= a.of ? 'Finish it · grow a flower' : 'Mark next step done'}</button>` : '';
+  return `<div class="mcard"><span class="chip" style="align-self:flex-start;border-color:${color};background:#fff;color:#2b2a26">${markerArt(a.st, 2)} ${label}</span><b style="font-size:16px;line-height:1.3">${a.t}</b><span class="next">${a.m}</span>${cta}</div>`;
+}
+function mountPxMap(id) {
+  const el = document.getElementById('pxmap' + id); if (!el || !window.L) return;
+  const s = S[id]; el.innerHTML = '';
+  const map = L.map(el, { scrollWheelZoom: false, zoomSnap: 0.25 });
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>', className: 'pxtiles' }).addTo(map);
+  L.marker([39.9709, -75.1306], { interactive: false, zIndexOffset: -500, icon: L.divIcon({ className: 'pxpin', html: `<div class="bub" style="--c:#cf6a40;width:38px;height:38px">${markerArt('me', 3)}</div>`, iconSize: [38, 38], iconAnchor: [19, 19] }) }).addTo(map).bindTooltip('Home', { permanent: false });
+  const layer = L.layerGroup().addTo(map); s.mlayer = layer; s.mmap = map;
+  drawPins(id);
+  map.fitBounds(MAPACTS.map((a) => a.ll), { padding: [28, 28] });
+}
+function drawPins(id) {
+  const s = S[id]; if (!s.mlayer) return; s.mlayer.clearLayers();
+  MAPACTS.forEach((a, i) => {
+    if (s.mfilter !== 'all' && s.mfilter !== a.st) return;
+    L.marker(a.ll, { title: a.t, keyboard: true, icon: L.divIcon({ className: 'pxpin' + (i === s.msel ? ' sel' : ''), html: `<div class="bub" style="--c:${MSTAT[a.st][1]}">${markerArt(a.st, 3)}</div>`, iconSize: [44, 44], iconAnchor: [22, 22] }) })
+      .on('click', () => { s.msel = i; document.getElementById('mcard' + id).innerHTML = mapCard(s); drawPins(id); })
+      .addTo(s.mlayer);
+  });
+}
 const VIEWS = { A: viewA, B: viewB, C: viewC, D: viewD };
-function draw(id) { document.getElementById(id).innerHTML = VIEWS[id](S[id]); }
+function draw(id) { const s = S[id]; if (s.mmap) { s.mmap.remove(); s.mmap = null; s.mlayer = null; } document.getElementById(id).innerHTML = VIEWS[id](s); if (s.tab === 'map') mountPxMap(id); }
 function care(id, k) {
   const s = S[id]; s.fill[k] = Math.min(100, s.fill[k] + 35); s.hearts += 1; s.badge = '';
   s.toast = `${CARE[k][0]}! That’s what happens when you ${CARE[k][2].toLowerCase()}. (prototype)`;
@@ -291,6 +358,14 @@ function care(id, k) {
 ['A', 'B', 'C', 'D'].forEach((id) => {
   const el = document.getElementById(id);
   el.addEventListener('click', (e) => {
+    const mf = e.target.closest('[data-mf]'), ma = e.target.closest('[data-mact]');
+    if (mf) { const s = S[id]; s.mfilter = mf.dataset.mf; el.querySelectorAll('[data-mf]').forEach((b) => b.classList.toggle('on', b === mf));
+      if (s.msel >= 0 && s.mfilter !== 'all' && MAPACTS[s.msel].st !== s.mfilter) { s.msel = -1; document.getElementById('mcard' + id).innerHTML = mapCard(s); }
+      return drawPins(id); }
+    if (ma) { const s = S[id], a = MAPACTS[s.msel];
+      if (ma.dataset.mact === 'start') { a.st = 'doing'; a.step = 0; a.of = 2; a.m = 'Started just now · Step 1 of 2'; s.toast = 'You planted a sprout on the map!'; }
+      else { a.step += 1; if (a.step >= a.of) { a.st = 'done'; a.m = 'Done just now · grew a flower'; s.hearts = Math.min(5, s.hearts + 1); s.toast = 'It bloomed into a flower! +1 heart for your plant.'; } else { a.m = `Step ${a.step + 1} of ${a.of}`; } }
+      return draw(id); }
     const dd = e.target.closest('[data-d]');
     if (dd) { const s = S.D, arg = dd.dataset.arg;
       ({ quiz: () => Object.assign(s, { phase: 'quiz', q: 0, picks: [] }), browse: () => Object.assign(s, { phase: 'result', picks: ['introvert', 'parent', 'streets'] }),

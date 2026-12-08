@@ -45,3 +45,12 @@ const BADGE_ART = {
   star: ['...yy...', '...yy...', 'yyyyyyyy', '.yyyyyy.', '..yyyy..', '.yy..yy.', 'yY....Yy', '........']
 };
 function badgeArt(name, px = 5) { return gridSVG(BADGE_ART[name], px); }
+
+// Map markers: seed = waiting, sprout = in progress, flower = done
+const MARKER_ART = {
+  waiting: ['..........', '..........', '..........', '...oooo...', '..ooooOO..', '..oooOOO..', '...oOOO...', '..........', '.SSSSSSSS.', 'SSSSSSSSSS'],
+  doing: ['..........', '..........', '.lL....Ll.', '.lLL..LLl.', '..LLGGLL..', '....GG....', '....GG....', '....GG....', '.SSSSSSSS.', 'SSSSSSSSSS'],
+  done: ['...fFFf...', '..FFyyFF..', '..FFyYFF..', '...fFFf...', '....GG....', '.lL.GG....', '..LLGG.Ll.', '....GGLL..', '.SSSSSSSS.', 'SSSSSSSSSS'],
+  me: ['....RR....', '...RRRR...', '..RRRRRR..', '.RRRRRRRR.', 'RRRRRRRRRR', '.oooooooo.', '.oo.oo.oo.', '.oo.oo.oo.', '.oooooooo.', '..........']
+};
+function markerArt(status, px = 3) { return gridSVG(MARKER_ART[status], px); }
