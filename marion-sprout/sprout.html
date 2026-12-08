@@ -102,10 +102,12 @@ function view(s) {
     <button class="btn" data-do="doPicked">Plant my seed and do this</button>
     <button class="btn ghost" data-do="browse">Pick something else</button></div>`; }
   if (s.screen === 'quiz') { const q = QS[s.q]; return `<div class="col">
+    <div class="row" style="align-items:center">${s.q > 0 ? '<button class="iconbtn" data-do="quizBack">← Back</button>' : '<span></span>'}<button class="iconbtn" data-do="restart" aria-label="Close the quiz">✕ Close</button></div>
     <div class="qdots">${QS.map((_, i) => `<span class="${i <= s.q ? 'on' : ''}"></span>`).join('')}<span class="muted small" style="border:0;width:auto;margin-left:auto">${s.q + 1} of 3</span></div>
     <h2>${q.t}</h2>
     ${q.o.map(([t, kind]) => `<button class="opt" data-do="answer" data-arg="${kind}">${t}</button>`).join('')}
-    <p class="muted small">No wrong answers. This just picks your seed.</p></div>`; }
+    <p class="muted small">No wrong answers. This just picks your seed.</p>
+    <button class="proto" data-do="browse" style="border-style:solid">Skip the quiz. I’ll pick an action myself.</button></div>`; }
   if (s.screen === 'result') return `<div class="col center pop">
     ${journey(0)}
     <div class="muted">You’re a</div><h1 style="font-size:40px">${k.role}</h1><p>${k.blurb}</p>
@@ -178,6 +180,7 @@ function view(s) {
 const app = makeApp(document.getElementById('app'), START, view, {
   quiz: (a) => a.set({ screen: 'quiz', q: 0, tally: { sun: 0, oak: 0, clover: 0 } }),
   browse: (a) => a.set({ screen: 'browse' }),
+  quizBack: (a) => a.set({ q: Math.max(0, a.state.q - 1) }),
   cat: (a, c) => a.set({ cat: c }),
   pickAction: (a, id) => a.set({ screen: 'picked', pick: id, kind: CATS[CARE.find((x) => x.id === id).cat].kind }),
   doPicked: (a) => a.set({ screen: 'done', cared: { [a.state.pick]: true }, given: {}, planted: false, resting: false, last: a.state.pick }),

@@ -71,6 +71,8 @@ a { color: #1d3f8a; }
 .sheet { background: #fffdf2; border-radius: 28px 28px 0 0; margin-top: -26px; position: relative; padding: 16px 18px 24px; display: flex; flex-direction: column; gap: 14px; }
 .about { display: flex; flex-direction: column; gap: 10px; }
 .about .why2 { font-size: 13.5px; color: #5b5747; margin-top: -2px; }
+.qnav { font: inherit; font-size: 14px; font-weight: 700; color: #5b5747; background: #fff; border: 2px solid #e2dcc0; border-radius: 999px; padding: 4px 12px; min-height: 36px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.qnav.close { color: #2b2a26; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>
 </head>
@@ -227,13 +229,17 @@ function viewD(s) {
   let body = '';
   if (s.phase === 'quiz') { const q = QUIZ[s.q];
     body = `<div class="card" style="padding:16px;display:flex;flex-direction:column;gap:10px">
-      <div style="display:flex;justify-content:space-between;align-items:center"><span class="px" style="font-size:15px;color:#8a8470">Question ${s.q + 1} of 3</span><div class="steps" style="width:90px">${[0, 1, 2].map((i) => `<span class="${i <= s.q ? 'on' : ''}"></span>`).join('')}</div></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+        ${s.q > 0 ? '<button class="qnav" data-d="qback">← Back</button>' : '<span style="width:64px"></span>'}
+        <div style="display:flex;flex-direction:column;align-items:center;gap:4px"><span class="px" style="font-size:14px;color:#8a8470">Question ${s.q + 1} of 3</span><div class="steps" style="width:90px">${[0, 1, 2].map((i) => `<span class="${i <= s.q ? 'on' : ''}"></span>`).join('')}</div></div>
+        <button class="qnav close" data-d="exit" aria-label="Close the quiz"><svg width="14" height="14" viewBox="0 0 7 7" shape-rendering="crispEdges" aria-hidden="true"><path d="M0 0h1v1h1v1h1v1h1V2h1V1h1V0h1v1H6v1H5v1H4v1h1v1h1v1h1v1H6V6H5V5H4V4H3v1H2v1H1v1H0V6h1V5h1V4h1V3H2V2H1V1H0z" fill="currentColor"/></svg> Close</button></div>
       <h3 class="sec" style="font-size:22px">${q.q}</h3>
       ${q.o.map(([t, tg]) => `<button class="act" data-d="pick" data-arg="${tg}" style="cursor:pointer;text-align:left;font:inherit;font-size:16px;font-weight:700">${t}</button>`).join('')}
+      <button class="qnav" data-d="browse" style="align-self:center;border:0;text-decoration:underline">Skip the quiz and show me some actions</button>
     </div>`; }
   else if (s.phase === 'result') { const sug = suggestionsFor(s.picks);
     body = `<div class="card" style="padding:16px;display:flex;flex-direction:column;gap:10px">
-      <span class="px" style="font-size:15px;color:#8a8470">Here’s what we learned</span>
+      <div style="display:flex;justify-content:space-between;align-items:center"><span class="px" style="font-size:15px;color:#8a8470">Here’s what we learned</span><button class="qnav close" data-d="exit" aria-label="Close"><svg width="14" height="14" viewBox="0 0 7 7" shape-rendering="crispEdges" aria-hidden="true"><path d="M0 0h1v1h1v1h1v1h1V2h1V1h1V0h1v1H6v1H5v1H4v1h1v1h1v1h1v1H6V6H5V5H4V4H3v1H2v1H1v1H0V6h1V5h1V4h1V3H2V2H1V1H0z" fill="currentColor"/></svg> Close</button></div>
       <div style="display:flex;flex-wrap:wrap;gap:8px">${s.picks.map(tag).join('')}</div>
       <h3 class="sec" style="font-size:22px;margin-top:4px">Good first actions for you</h3>
       ${sug.map(([t, title, meta], i) => `<button class="act" data-d="start" data-arg="${i}" style="cursor:pointer;text-align:left;font:inherit"><b>${title}</b><span class="next">${meta}</span><span class="px" style="font-size:15px;color:#3f7fd6">Start this one → waters your seed</span></button>`).join('')}
@@ -290,6 +296,7 @@ function care(id, k) {
       ({ quiz: () => Object.assign(s, { phase: 'quiz', q: 0, picks: [] }), browse: () => Object.assign(s, { phase: 'result', picks: ['introvert', 'parent', 'streets'] }),
         pick: () => { s.picks.push(arg); if (s.q < 2) s.q += 1; else s.phase = 'result'; },
         start: () => Object.assign(s, { phase: 'started', started: suggestionsFor(s.picks)[+arg], tab: 'actions' }),
+        exit: () => Object.assign(s, { phase: 'empty', q: 0, picks: [] }), qback: () => { s.q = Math.max(0, s.q - 1); s.picks.pop(); },
         retake: () => Object.assign(s, { phase: 'quiz', q: 0, picks: [] }), tab: () => { s.tab = arg; } })[dd.dataset.d]();
       return draw('D'); }
     const c = e.target.closest('[data-care]'), t = e.target.closest('[data-tab]'), b = e.target.closest('[data-badge]');
